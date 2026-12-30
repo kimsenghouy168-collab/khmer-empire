@@ -75,6 +75,7 @@ export default function ImperialAtlasModal({
 }: ImperialAtlasModalProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const overlaySvgRef = useRef<SVGSVGElement | null>(null);
   const markersRef = useRef<{ site: AtlasSite; marker: maplibregl.Marker; el: HTMLButtonElement }[]>([]);
 
   const [mapReady, setMapReady] = useState(false);
@@ -93,6 +94,144 @@ export default function ImperialAtlasModal({
     () => ATLAS_SITES.find((s) => s.id === selectedSiteId) ?? ATLAS_SITES[0],
     [selectedSiteId]
   );
+
+  // Refs synced for 60fps zero-react-re-render MapLibre projection updates
+  const overlayStateRef = useRef({
+    era,
+    showHighways,
+    focusedHighwayId,
+    basemapMode,
+    isKm,
+    lang,
+  });
+  overlayStateRef.current = {
+    era,
+    showHighways,
+    focusedHighwayId,
+    basemapMode,
+    isKm,
+    lang,
+  };
+
+  /** Pixel-locked 60fps SVG vector renderer synced directly to MapLibre's main-thread map.project() */
+  const syncVectorOverlay = useCallback(() => {
+    const map = mapRef.current;
+    const svg = overlaySvgRef.current;
+    if (!map || !svg) return;
+
+    const {
+      era: curEra,
+      showHighways: curShowHw,
+      focusedHighwayId: curFocused,
+      basemapMode: curMode,
+      isKm: curIsKm,
+      lang: curLang,
+    } = overlayStateRef.current;
+
+    const rect = map.getContainer().getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    if (svg.getAttribute("viewBox") !== `0 0 ${w} ${h}`) {
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    }
+
+    // 1. Project smoothed Imperial Territory polygon
+    const ringPts = smoothGeoRing(curEra.territoryRing, 3).map((coord) => {
+      const p = map.project(coord);
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    });
+    const polyEl = svg.querySelector("#atlas-territory-poly") as SVGPolygonElement | null;
+    const polyGlowEl = svg.querySelector("#atlas-territory-glow") as SVGPolygonElement | null;
+    if (polyEl && polyGlowEl) {
+      const ptsStr = ringPts.join(" ");
+      polyEl.setAttribute("points", ptsStr);
+      polyGlowEl.setAttribute("points", ptsStr);
+      polyEl.setAttribute("fill-opacity", curMode === "satellite" ? "0.08" : "0.14");
+    }
+
+    // 2. Project active Ancient Royal Highways + Dharmasala Rest-House dots
+    const hwGroup = svg.querySelector("#atlas-highways-group") as SVGGElement | null;
+    if (!hwGroup) return;
+
+    const activeHwIds = new Set(curEra.activeHighwayIds);
+    const visibleHws = curShowHw
+      ? ATLAS_HIGHWAYS.filter((hw) => activeHwIds.has(hw.id))
+      : [];
+
+    if (visibleHws.length === 0) {
+      hwGroup.innerHTML = "";
+      return;
+    }
+
+    const parts: string[] = [];
+    for (const hw of visibleHws) {
+      const isFocused = curFocused === hw.id;
+      const isDimmed = curFocused !== null && !isFocused;
+      const smoothCoords = smoothLine(hw.coordinates, 2);
+      const projected = smoothCoords.map((c) => map.project(c));
+      const d = projected
+        .map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+        .join(" ");
+
+      const baseOpacity = isDimmed ? 0.32 : 1;
+
+      // Wide ambient warm amber glow
+      parts.push(
+        `<path d="${d}" fill="none" stroke="#ff9a2e" stroke-width="${
+          isFocused ? 14 : 9
+        }" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${
+          (isFocused ? 0.45 : 0.28) * baseOpacity
+        }" filter="url(#roadGlow)" />`
+      );
+      // Solid bright golden imperial highway core
+      parts.push(
+        `<path d="${d}" fill="none" stroke="${
+          isFocused ? "#fff1c7" : "#ffbd59"
+        }" stroke-width="${isFocused ? 3.8 : 2.6}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${
+          0.95 * baseOpacity
+        }" />`
+      );
+      // Animated flowing gold courier dash along the road
+      parts.push(
+        `<path d="${d}" fill="none" stroke="#fff9e6" stroke-width="${
+          isFocused ? 2.2 : 1.5
+        }" stroke-linecap="round" stroke-dasharray="8 16" stroke-opacity="${
+          0.9 * baseOpacity
+        }" class="atlas-road-flow" />`
+      );
+
+      // Dharmasala ancient rest-house stone markers along the corridor
+      for (let i = 1; i < projected.length - 1; i += 2) {
+        const pt = projected[i];
+        parts.push(
+          `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${
+            isFocused ? 4.4 : 3.2
+          }" fill="#fff3cf" stroke="#a65214" stroke-width="1.6" opacity="${baseOpacity}" />`
+        );
+      }
+
+      // Floating distance & rest-house label right on the focused highway midpoint!
+      if (isFocused) {
+        const midPt = projected[Math.floor(projected.length / 2)];
+        const labelText = curIsKm
+          ? `${hw.name.km.split(" (")[0]} · ${hw.lengthKm} គ.ម · ធម្មសាលា ${hw.restHouses}`
+          : `${hw.name[curLang].split(" (")[0]} · ${hw.lengthKm} km · ${hw.restHouses} Rest Houses`;
+        const boxW = Math.max(190, labelText.length * (curIsKm ? 7.6 : 7.0) + 28);
+        parts.push(
+          `<g transform="translate(${midPt.x.toFixed(1)}, ${(midPt.y - 26).toFixed(1)})">
+            <rect x="${(-boxW / 2).toFixed(1)}" y="-14" width="${boxW.toFixed(
+            1
+          )}" height="28" rx="14" fill="rgba(22, 14, 7, 0.94)" stroke="#ffbe5c" stroke-width="1.2" />
+            <text x="0" y="4" text-anchor="middle" fill="#fff3d1" font-size="11.5" class="${
+              curIsKm ? "font-khmer" : "font-display"
+            }">${labelText}</text>
+          </g>`
+        );
+      }
+    }
+
+    hwGroup.innerHTML = parts.join("");
+  }, []);
 
   // Close on Escape
   useEffect(() => {
@@ -298,119 +437,12 @@ export default function ImperialAtlasModal({
       setCurrentZoom(map.getZoom());
     });
 
+    // Keep SVG territory & royal roads pixel-locked on every frame of pan, zoom, pitch & flyTo!
+    map.on("render", syncVectorOverlay);
+    map.on("move", syncVectorOverlay);
+    map.on("resize", syncVectorOverlay);
+
     map.on("load", () => {
-      // Smooth Imperial Territory GeoJSON Source
-      map.addSource("empire-territory", {
-        type: "geojson",
-        data: {
-          type: "Feature",
-          properties: {},
-          geometry: {
-            type: "Polygon",
-            coordinates: [smoothGeoRing(ATLAS_ERAS[4].territoryRing)],
-          },
-        },
-      });
-
-      map.addLayer({
-        id: "empire-fill",
-        type: "fill",
-        source: "empire-territory",
-        paint: {
-          "fill-color": "#d6ab62",
-          "fill-opacity": 0.14,
-        },
-      });
-
-      map.addLayer({
-        id: "empire-glow",
-        type: "line",
-        source: "empire-territory",
-        paint: {
-          "line-color": "#f2cd82",
-          "line-width": 7,
-          "line-blur": 6,
-          "line-opacity": 0.35,
-        },
-      });
-
-      map.addLayer({
-        id: "empire-outline",
-        type: "line",
-        source: "empire-territory",
-        paint: {
-          "line-color": "#ebd098",
-          "line-width": 1.6,
-          "line-opacity": 0.82,
-          "line-dasharray": [4, 2.5],
-        },
-      });
-
-      // Ancient Royal Highways GeoJSON Source + Dharmasala Rest House Nodes
-      map.addSource("royal-highways", {
-        type: "geojson",
-        data: {
-          type: "FeatureCollection",
-          features: ATLAS_HIGHWAYS.map((hw) => ({
-            type: "Feature",
-            properties: { id: hw.id, focused: false },
-            geometry: {
-              type: "LineString",
-              coordinates: smoothLine(hw.coordinates),
-            },
-          })),
-        },
-      });
-
-      map.addSource("royal-resthouses", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-
-      map.addLayer({
-        id: "highways-glow",
-        type: "line",
-        source: "royal-highways",
-        layout: {
-          "line-cap": "round",
-          "line-join": "round",
-        },
-        paint: {
-          "line-color": "#ff9e3d",
-          "line-width": ["case", ["boolean", ["get", "focused"], false], 14, 9],
-          "line-blur": 6,
-          "line-opacity": ["case", ["boolean", ["get", "focused"], false], 0.72, 0.42],
-        },
-      });
-
-      map.addLayer({
-        id: "highways-line",
-        type: "line",
-        source: "royal-highways",
-        layout: {
-          "line-cap": "round",
-          "line-join": "round",
-        },
-        paint: {
-          "line-color": ["case", ["boolean", ["get", "focused"], false], "#fff0c2", "#ffbe5c"],
-          "line-width": ["case", ["boolean", ["get", "focused"], false], 4, 2.8],
-          "line-opacity": 0.96,
-        },
-      });
-
-      map.addLayer({
-        id: "resthouses-dots",
-        type: "circle",
-        source: "royal-resthouses",
-        paint: {
-          "circle-radius": 3.5,
-          "circle-color": "#fff2cc",
-          "circle-stroke-color": "#b85d19",
-          "circle-stroke-width": 1.6,
-          "circle-opacity": 0.95,
-        },
-      });
-
       // Create interactive HTML markers for all 12 temples
       markersRef.current = ATLAS_SITES.map((site) => {
         const el = document.createElement("button");
@@ -440,6 +472,7 @@ export default function ImperialAtlasModal({
       });
 
       setMapReady(true);
+      syncVectorOverlay();
     });
 
     mapRef.current = map;
@@ -451,62 +484,13 @@ export default function ImperialAtlasModal({
       mapRef.current = null;
       setMapReady(false);
     };
-  }, [open, flyToSite]);
+  }, [open, flyToSite, syncVectorOverlay]);
 
-  // Sync Era Territory & Royal Highways to MapLibre WebGL Layers
+  // Immediately re-project SVG Empire Territory & Royal Highways whenever era, toggle, focus, or language changes
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !mapReady) return;
-
-    const territorySrc = map.getSource("empire-territory") as maplibregl.GeoJSONSource | undefined;
-    if (territorySrc) {
-      territorySrc.setData({
-        type: "Feature",
-        properties: {},
-        geometry: {
-          type: "Polygon",
-          coordinates: [smoothGeoRing(era.territoryRing)],
-        },
-      });
-    }
-
-    const hwSrc = map.getSource("royal-highways") as maplibregl.GeoJSONSource | undefined;
-    const rhSrc = map.getSource("royal-resthouses") as maplibregl.GeoJSONSource | undefined;
-    const activeHw = new Set(era.activeHighwayIds);
-    const visibleHighways = showHighways
-      ? ATLAS_HIGHWAYS.filter((hw) => activeHw.has(hw.id))
-      : [];
-
-    if (hwSrc) {
-      hwSrc.setData({
-        type: "FeatureCollection",
-        features: visibleHighways.map((hw) => ({
-          type: "Feature",
-          properties: { id: hw.id, focused: focusedHighwayId === hw.id },
-          geometry: {
-            type: "LineString",
-            coordinates: smoothLine(hw.coordinates),
-          },
-        })),
-      });
-    }
-
-    if (rhSrc) {
-      // Plot representative Dharmasala stone rest-house stops evenly along active royal highways
-      const rhFeatures: GeoJSON.Feature<GeoJSON.Point>[] = [];
-      visibleHighways.forEach((hw) => {
-        const pts = smoothLine(hw.coordinates);
-        for (let i = 1; i < pts.length - 1; i += 2) {
-          rhFeatures.push({
-            type: "Feature",
-            properties: { highwayId: hw.id },
-            geometry: { type: "Point", coordinates: pts[i] },
-          });
-        }
-      });
-      rhSrc.setData({ type: "FeatureCollection", features: rhFeatures });
-    }
-  }, [era, showHighways, focusedHighwayId, mapReady]);
+    if (!mapReady) return;
+    syncVectorOverlay();
+  }, [era, showHighways, focusedHighwayId, basemapMode, lang, mapReady, syncVectorOverlay]);
 
   // Switch between Antique Dark Relief Cartography & Real Satellite Imagery
   useEffect(() => {
@@ -516,7 +500,6 @@ export default function ImperialAtlasModal({
     map.setPaintProperty("base-antique", "raster-opacity", isSat ? 0 : 1);
     map.setPaintProperty("base-relief-overlay", "raster-opacity", isSat ? 0 : 0.22);
     map.setPaintProperty("base-satellite", "raster-opacity", isSat ? 1 : 0);
-    map.setPaintProperty("empire-fill", "fill-opacity", isSat ? 0.08 : 0.16);
   }, [basemapMode, mapReady]);
 
   // Smart decluttered labels on markers (ZERO overlap at regional zoom; full Siem Reap labels on zoom-in!)
@@ -593,6 +576,9 @@ export default function ImperialAtlasModal({
         .maplibregl-ctrl-icon {
           filter: invert(84%) sepia(24%) saturate(580%) hue-rotate(3deg) brightness(98%);
         }
+        .maplibregl-marker {
+          z-index: 12;
+        }
         .atlas-pin {
           position: relative;
           display: flex;
@@ -663,6 +649,17 @@ export default function ImperialAtlasModal({
           top: -30px;
           font-size: 12px;
         }
+        @keyframes roadFlowDash {
+          from {
+            stroke-dashoffset: 48;
+          }
+          to {
+            stroke-dashoffset: 0;
+          }
+        }
+        .atlas-road-flow {
+          animation: roadFlowDash 1.9s linear infinite;
+        }
       `}</style>
 
       {/* Full-Bleed Real WebGL MapLibre Canvas */}
@@ -672,6 +669,40 @@ export default function ImperialAtlasModal({
         }`}
       >
         <div ref={mapContainerRef} className="h-full w-full touch-auto" />
+
+        {/* Pixel-Locked 60fps SVG Vector Overlay (Empire Frontier + Animated Glowing Royal Highways + Dharmasalas) */}
+        <svg
+          ref={overlaySvgRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[5] h-full w-full overflow-visible"
+        >
+          <defs>
+            <filter id="roadGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" />
+            </filter>
+            <filter id="borderGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="5" />
+            </filter>
+          </defs>
+          <polygon
+            id="atlas-territory-glow"
+            fill="none"
+            stroke="#e8bd6b"
+            strokeWidth="6"
+            strokeOpacity="0.32"
+            filter="url(#borderGlow)"
+          />
+          <polygon
+            id="atlas-territory-poly"
+            fill="#d6ab62"
+            fillOpacity="0.14"
+            stroke="#f0cf8b"
+            strokeWidth="1.8"
+            strokeOpacity="0.82"
+            strokeDasharray="7 5"
+          />
+          <g id="atlas-highways-group" />
+        </svg>
 
         {/* Subtle Editorial Peripheral Vignette */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_75%_at_45%_50%,transparent_52%,rgba(7,6,5,0.68)_100%)]" />
