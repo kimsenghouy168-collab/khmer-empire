@@ -20,6 +20,7 @@ import ImperialAtlasModal from "@/components/atlas/ImperialAtlasModal";
 import ReturningHomeModal from "@/components/repatriation/ReturningHomeModal";
 import BasReliefDecoderModal from "@/components/reliefs/BasReliefDecoderModal";
 import ChronicleQuizModal from "@/components/quiz/ChronicleQuizModal";
+import EquinoxCompanionModal from "@/components/equinox/EquinoxCompanionModal";
 import AtmosphereOverlay from "@/components/AtmosphereOverlay";
 import NavigationBar from "@/components/NavigationBar";
 import CustomCursor from "@/components/CustomCursor";
@@ -70,6 +71,7 @@ export default function KhmerExperience() {
   const [repatriationOpen, setRepatriationOpen] = useState(false);
   const [reliefPlateId, setReliefPlateId] = useState<ReliefPlate["id"] | null>(null);
   const [quizOpen, setQuizOpen] = useState(false);
+  const [equinoxOpen, setEquinoxOpen] = useState(false);
   const [isCrystalHovered, setIsCrystalHovered] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true); // Audio ON by default — unlocks automatically on first gesture!
   const [audioUnlocked, setAudioUnlocked] = useState(false);
@@ -184,7 +186,7 @@ export default function KhmerExperience() {
    * 4. Once user rests for ~2.6s after the interactive window, particles coalesce smoothly back into solid 3D ("reforming" -> "solid").
    */
   useEffect(() => {
-    if (!isLoaded || activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen) return;
+    if (!isLoaded || activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen) return;
     if (sectionIndex !== 0 && sectionIndex !== 4) {
       setSandPhase("solid");
       return;
@@ -221,7 +223,7 @@ export default function KhmerExperience() {
     }
 
     return () => window.clearTimeout(timer);
-  }, [sandPhase, sectionIndex, monumentIndex, isLoaded, activeDetail, explorerMonumentId, atlasOpen, repatriationOpen, reliefPlateId, quizOpen]);
+  }, [sandPhase, sectionIndex, monumentIndex, isLoaded, activeDetail, explorerMonumentId, atlasOpen, repatriationOpen, reliefPlateId, quizOpen, equinoxOpen]);
 
   const handleToggleSandNow = useCallback(() => {
     khmerAudio.playMorphSlide();
@@ -314,7 +316,7 @@ export default function KhmerExperience() {
     if (!isLoaded) return;
 
     const onWheel = (e: WheelEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen) return;
       e.preventDefault();
       if (isTransitioningRef.current) return;
 
@@ -366,7 +368,7 @@ export default function KhmerExperience() {
     };
 
     const onTouchStart = (e: TouchEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest("button, a, input, [role='button']")) {
         touchStartYRef.current = null;
@@ -378,7 +380,7 @@ export default function KhmerExperience() {
     };
 
     const onTouchEnd = (e: TouchEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || touchStartYRef.current === null || touchStartXRef.current === null) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen || touchStartYRef.current === null || touchStartXRef.current === null) return;
       const dy = touchStartYRef.current - e.changedTouches[0].clientY;
       const dx = touchStartXRef.current - e.changedTouches[0].clientX;
       touchStartYRef.current = null;
@@ -401,7 +403,7 @@ export default function KhmerExperience() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen) return;
       if (e.key === "ArrowDown" || e.key === "PageDown") {
         e.preventDefault();
         if (sectionIndex === 3) {
@@ -442,6 +444,7 @@ export default function KhmerExperience() {
     repatriationOpen,
     reliefPlateId,
     quizOpen,
+    equinoxOpen,
     navigateToSection,
     handleSelectMonument,
     playMandalaCircularVoyage,
@@ -488,7 +491,7 @@ export default function KhmerExperience() {
   };
 
   const isFramed = sectionIndex > 0;
-  const isModalOpen = Boolean(activeDetail) || Boolean(explorerMonumentId) || atlasOpen || repatriationOpen || Boolean(reliefPlateId) || quizOpen;
+  const isModalOpen = Boolean(activeDetail) || Boolean(explorerMonumentId) || atlasOpen || repatriationOpen || Boolean(reliefPlateId) || quizOpen || equinoxOpen;
   const showSandCue = isLoaded && !isModalOpen && (sectionIndex === 0 || sectionIndex === 4);
   const sandCopy = UI_COPY[lang].sandCue;
 
@@ -561,6 +564,7 @@ export default function KhmerExperience() {
           onOpenRepatriation={() => setRepatriationOpen(true)}
           onOpenReliefs={() => setReliefPlateId("ocean-of-milk")}
           onOpenQuiz={() => setQuizOpen(true)}
+          onOpenEquinox={() => setEquinoxOpen(true)}
           onToggleSound={handleToggleSound}
         />
 
@@ -710,6 +714,19 @@ export default function KhmerExperience() {
         lang={lang}
         onToggleLang={handleToggleLang}
         onClose={() => setQuizOpen(false)}
+      />
+
+      <EquinoxCompanionModal
+        open={equinoxOpen}
+        lang={lang}
+        onToggleLang={handleToggleLang}
+        onOpen3DMonument={(id) => {
+          setEquinoxOpen(false);
+          setExplorerMonumentId(id);
+          const idx = MONUMENTS.findIndex((m) => m.id === id);
+          if (idx >= 0) setMonumentIndex(idx);
+        }}
+        onClose={() => setEquinoxOpen(false)}
       />
     </main>
   );

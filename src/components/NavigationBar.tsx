@@ -16,6 +16,7 @@ interface NavigationBarProps {
   onOpenRepatriation: () => void;
   onOpenReliefs: () => void;
   onOpenQuiz: () => void;
+  onOpenEquinox: () => void;
   onToggleSound: () => void;
 }
 
@@ -30,6 +31,7 @@ export default function NavigationBar({
   onOpenRepatriation,
   onOpenReliefs,
   onOpenQuiz,
+  onOpenEquinox,
   onToggleSound,
 }: NavigationBarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -82,6 +84,15 @@ export default function NavigationBar({
       labelEn: "Chronicle & Seal",
       shortEn: "Chronicle",
       action: onOpenQuiz,
+    },
+    {
+      id: "equinox",
+      num: "05",
+      labelKm: "សមរាត្រី & មគ្គុទ្ទេសក៍",
+      shortKm: "សមរាត្រី",
+      labelEn: "Equinox & Visit",
+      shortEn: "Equinox",
+      action: onOpenEquinox,
     },
   ];
 
