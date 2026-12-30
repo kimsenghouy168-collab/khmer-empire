@@ -17,6 +17,7 @@ interface NavigationBarProps {
   onOpenReliefs: () => void;
   onOpenQuiz: () => void;
   onOpenEquinox: () => void;
+  onOpenHistorian: () => void;
   onToggleSound: () => void;
 }
 
@@ -32,6 +33,7 @@ export default function NavigationBar({
   onOpenReliefs,
   onOpenQuiz,
   onOpenEquinox,
+  onOpenHistorian,
   onToggleSound,
 }: NavigationBarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -93,6 +95,15 @@ export default function NavigationBar({
       labelEn: "Equinox & Visit",
       shortEn: "Equinox",
       action: onOpenEquinox,
+    },
+    {
+      id: "historian",
+      num: "06",
+      labelKm: "អ្នកប្រវត្តិសាស្ត្រ & សិលាចារឹក",
+      shortKm: "សិលាចារឹក",
+      labelEn: "Historian & Stele",
+      shortEn: "Historian",
+      action: onOpenHistorian,
     },
   ];
 
@@ -186,8 +197,8 @@ export default function NavigationBar({
           </span>
         )}
 
-        {/* Desktop & Tablet Unified Typographic Bar (Zero Generic Icons, Strictly Antique Gold & Sandstone) */}
-        <div className="hidden items-center rounded-full border border-[#d6ab62]/30 bg-[#14100b]/74 p-0.5 backdrop-blur-sm md:flex">
+        {/* Desktop Unified Typographic Bar (Zero Generic Icons, Strictly Antique Gold & Sandstone) */}
+        <div className="hidden items-center rounded-full border border-[#d6ab62]/30 bg-[#14100b]/74 p-0.5 backdrop-blur-sm lg:flex">
           {archiveItems.map((item, idx) => (
             <React.Fragment key={item.id}>
               {idx > 0 && (
@@ -197,16 +208,16 @@ export default function NavigationBar({
                 type="button"
                 onClick={() => {
                   khmerAudio.unlock();
-                  khmerAudio.playHoverChime(1.1 + idx * 0.04);
+                  khmerAudio.playHoverChime(1.1 + idx * 0.03);
                   item.action();
                 }}
-                className="whitespace-nowrap rounded-full px-3 py-0.5 text-[#e8d5b3] transition-colors hover:bg-[#2a2013]/85 hover:text-[#fff3d6]"
+                className="whitespace-nowrap rounded-full px-2.5 py-0.5 text-[#e8d5b3] outline-none transition-colors hover:bg-[#2a2013]/85 hover:text-[#fff3d6] focus:outline-none"
               >
                 <span
                   className={
                     isKm
                       ? "font-khmer text-[11px]"
-                      : "font-display text-[9.5px] tracking-[0.16em] uppercase"
+                      : "font-display text-[9px] tracking-[0.15em] uppercase"
                   }
                 >
                   {isKm ? item.shortKm : item.shortEn}
@@ -216,8 +227,8 @@ export default function NavigationBar({
           ))}
         </div>
 
-        {/* Compact Mobile Archive Trigger (Fits 390px iPhone with Zero Crowding!) */}
-        <div className="relative md:hidden">
+        {/* Compact Mobile & Tablet Archive Trigger (Fits 390px iPhone with Zero Crowding!) */}
+        <div className="relative lg:hidden">
           <button
             type="button"
             onClick={() => {

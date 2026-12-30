@@ -21,6 +21,7 @@ import ReturningHomeModal from "@/components/repatriation/ReturningHomeModal";
 import BasReliefDecoderModal from "@/components/reliefs/BasReliefDecoderModal";
 import ChronicleQuizModal from "@/components/quiz/ChronicleQuizModal";
 import EquinoxCompanionModal from "@/components/equinox/EquinoxCompanionModal";
+import HistorianSteleModal from "@/components/historian/HistorianSteleModal";
 import AtmosphereOverlay from "@/components/AtmosphereOverlay";
 import NavigationBar from "@/components/NavigationBar";
 import CustomCursor from "@/components/CustomCursor";
@@ -72,6 +73,7 @@ export default function KhmerExperience() {
   const [reliefPlateId, setReliefPlateId] = useState<ReliefPlate["id"] | null>(null);
   const [quizOpen, setQuizOpen] = useState(false);
   const [equinoxOpen, setEquinoxOpen] = useState(false);
+  const [historianOpen, setHistorianOpen] = useState(false);
   const [isCrystalHovered, setIsCrystalHovered] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true); // Audio ON by default — unlocks automatically on first gesture!
   const [audioUnlocked, setAudioUnlocked] = useState(false);
@@ -186,7 +188,7 @@ export default function KhmerExperience() {
    * 4. Once user rests for ~2.6s after the interactive window, particles coalesce smoothly back into solid 3D ("reforming" -> "solid").
    */
   useEffect(() => {
-    if (!isLoaded || activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen) return;
+    if (!isLoaded || activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen || historianOpen) return;
     if (sectionIndex !== 0 && sectionIndex !== 4) {
       setSandPhase("solid");
       return;
@@ -223,7 +225,7 @@ export default function KhmerExperience() {
     }
 
     return () => window.clearTimeout(timer);
-  }, [sandPhase, sectionIndex, monumentIndex, isLoaded, activeDetail, explorerMonumentId, atlasOpen, repatriationOpen, reliefPlateId, quizOpen, equinoxOpen]);
+  }, [sandPhase, sectionIndex, monumentIndex, isLoaded, activeDetail, explorerMonumentId, atlasOpen, repatriationOpen, reliefPlateId, quizOpen, equinoxOpen, historianOpen]);
 
   const handleToggleSandNow = useCallback(() => {
     khmerAudio.playMorphSlide();
@@ -316,7 +318,7 @@ export default function KhmerExperience() {
     if (!isLoaded) return;
 
     const onWheel = (e: WheelEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen || historianOpen) return;
       e.preventDefault();
       if (isTransitioningRef.current) return;
 
@@ -368,7 +370,7 @@ export default function KhmerExperience() {
     };
 
     const onTouchStart = (e: TouchEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen || historianOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest("button, a, input, [role='button']")) {
         touchStartYRef.current = null;
@@ -380,7 +382,7 @@ export default function KhmerExperience() {
     };
 
     const onTouchEnd = (e: TouchEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen || touchStartYRef.current === null || touchStartXRef.current === null) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen || historianOpen || touchStartYRef.current === null || touchStartXRef.current === null) return;
       const dy = touchStartYRef.current - e.changedTouches[0].clientY;
       const dx = touchStartXRef.current - e.changedTouches[0].clientX;
       touchStartYRef.current = null;
@@ -403,7 +405,7 @@ export default function KhmerExperience() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || quizOpen || equinoxOpen || historianOpen) return;
       if (e.key === "ArrowDown" || e.key === "PageDown") {
         e.preventDefault();
         if (sectionIndex === 3) {
@@ -445,6 +447,7 @@ export default function KhmerExperience() {
     reliefPlateId,
     quizOpen,
     equinoxOpen,
+    historianOpen,
     navigateToSection,
     handleSelectMonument,
     playMandalaCircularVoyage,
@@ -491,7 +494,7 @@ export default function KhmerExperience() {
   };
 
   const isFramed = sectionIndex > 0;
-  const isModalOpen = Boolean(activeDetail) || Boolean(explorerMonumentId) || atlasOpen || repatriationOpen || Boolean(reliefPlateId) || quizOpen || equinoxOpen;
+  const isModalOpen = Boolean(activeDetail) || Boolean(explorerMonumentId) || atlasOpen || repatriationOpen || Boolean(reliefPlateId) || quizOpen || equinoxOpen || historianOpen;
   const showSandCue = isLoaded && !isModalOpen && (sectionIndex === 0 || sectionIndex === 4);
   const sandCopy = UI_COPY[lang].sandCue;
 
@@ -565,6 +568,7 @@ export default function KhmerExperience() {
           onOpenReliefs={() => setReliefPlateId("ocean-of-milk")}
           onOpenQuiz={() => setQuizOpen(true)}
           onOpenEquinox={() => setEquinoxOpen(true)}
+          onOpenHistorian={() => setHistorianOpen(true)}
           onToggleSound={handleToggleSound}
         />
 
@@ -727,6 +731,26 @@ export default function KhmerExperience() {
           if (idx >= 0) setMonumentIndex(idx);
         }}
         onClose={() => setEquinoxOpen(false)}
+      />
+
+      <HistorianSteleModal
+        open={historianOpen}
+        lang={lang}
+        onToggleLang={handleToggleLang}
+        onNavigateDestination={(dest) => {
+          setHistorianOpen(false);
+          if (dest.kind === "atlas") setAtlasOpen(true);
+          else if (dest.kind === "repatriation") setRepatriationOpen(true);
+          else if (dest.kind === "relief") setReliefPlateId(dest.plateId);
+          else if (dest.kind === "quiz") setQuizOpen(true);
+          else if (dest.kind === "equinox") setEquinoxOpen(true);
+          else if (dest.kind === "monument3d") {
+            setExplorerMonumentId(dest.monumentId);
+            const idx = MONUMENTS.findIndex((m) => m.id === dest.monumentId);
+            if (idx >= 0) setMonumentIndex(idx);
+          }
+        }}
+        onClose={() => setHistorianOpen(false)}
       />
     </main>
   );
