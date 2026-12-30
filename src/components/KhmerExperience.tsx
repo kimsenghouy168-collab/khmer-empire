@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { MONUMENTS, REALMS, RealmDetail } from "@/data/khmerData";
 import { MonumentId } from "@/data/monumentExpeditions";
+import { RELIEF_PLATES, ReliefPlate } from "@/data/basReliefData";
 import { khmerAudio } from "@/lib/audioEngine";
 import { khmerNarrator } from "@/lib/narratorEngine";
 import { Language, UI_COPY } from "@/lib/i18n";
@@ -17,6 +18,7 @@ import RealmDetailModal from "@/components/RealmDetailModal";
 import MonumentExplorerModal from "@/components/MonumentExplorerModal";
 import ImperialAtlasModal from "@/components/atlas/ImperialAtlasModal";
 import ReturningHomeModal from "@/components/repatriation/ReturningHomeModal";
+import BasReliefDecoderModal from "@/components/reliefs/BasReliefDecoderModal";
 import AtmosphereOverlay from "@/components/AtmosphereOverlay";
 import NavigationBar from "@/components/NavigationBar";
 import CustomCursor from "@/components/CustomCursor";
@@ -65,6 +67,7 @@ export default function KhmerExperience() {
   const [explorerMonumentId, setExplorerMonumentId] = useState<MonumentId | null>(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [repatriationOpen, setRepatriationOpen] = useState(false);
+  const [reliefPlateId, setReliefPlateId] = useState<ReliefPlate["id"] | null>(null);
   const [isCrystalHovered, setIsCrystalHovered] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true); // Audio ON by default — unlocks automatically on first gesture!
   const [audioUnlocked, setAudioUnlocked] = useState(false);
@@ -179,7 +182,7 @@ export default function KhmerExperience() {
    * 4. Once user rests for ~2.6s after the interactive window, particles coalesce smoothly back into solid 3D ("reforming" -> "solid").
    */
   useEffect(() => {
-    if (!isLoaded || activeDetail || explorerMonumentId || atlasOpen || repatriationOpen) return;
+    if (!isLoaded || activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId) return;
     if (sectionIndex !== 0 && sectionIndex !== 4) {
       setSandPhase("solid");
       return;
@@ -216,7 +219,7 @@ export default function KhmerExperience() {
     }
 
     return () => window.clearTimeout(timer);
-  }, [sandPhase, sectionIndex, monumentIndex, isLoaded, activeDetail, explorerMonumentId, atlasOpen, repatriationOpen]);
+  }, [sandPhase, sectionIndex, monumentIndex, isLoaded, activeDetail, explorerMonumentId, atlasOpen, repatriationOpen, reliefPlateId]);
 
   const handleToggleSandNow = useCallback(() => {
     khmerAudio.playMorphSlide();
@@ -309,7 +312,7 @@ export default function KhmerExperience() {
     if (!isLoaded) return;
 
     const onWheel = (e: WheelEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId) return;
       e.preventDefault();
       if (isTransitioningRef.current) return;
 
@@ -361,7 +364,7 @@ export default function KhmerExperience() {
     };
 
     const onTouchStart = (e: TouchEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest("button, a, input, [role='button']")) {
         touchStartYRef.current = null;
@@ -373,7 +376,7 @@ export default function KhmerExperience() {
     };
 
     const onTouchEnd = (e: TouchEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || touchStartYRef.current === null || touchStartXRef.current === null) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId || touchStartYRef.current === null || touchStartXRef.current === null) return;
       const dy = touchStartYRef.current - e.changedTouches[0].clientY;
       const dx = touchStartXRef.current - e.changedTouches[0].clientX;
       touchStartYRef.current = null;
@@ -396,7 +399,7 @@ export default function KhmerExperience() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || reliefPlateId) return;
       if (e.key === "ArrowDown" || e.key === "PageDown") {
         e.preventDefault();
         if (sectionIndex === 3) {
@@ -435,6 +438,7 @@ export default function KhmerExperience() {
     explorerMonumentId,
     atlasOpen,
     repatriationOpen,
+    reliefPlateId,
     navigateToSection,
     handleSelectMonument,
     playMandalaCircularVoyage,
@@ -481,7 +485,7 @@ export default function KhmerExperience() {
   };
 
   const isFramed = sectionIndex > 0;
-  const isModalOpen = Boolean(activeDetail) || Boolean(explorerMonumentId) || atlasOpen || repatriationOpen;
+  const isModalOpen = Boolean(activeDetail) || Boolean(explorerMonumentId) || atlasOpen || repatriationOpen || Boolean(reliefPlateId);
   const showSandCue = isLoaded && !isModalOpen && (sectionIndex === 0 || sectionIndex === 4);
   const sandCopy = UI_COPY[lang].sandCue;
 
@@ -552,6 +556,7 @@ export default function KhmerExperience() {
           onNavigate={navigateToSection}
           onOpenAtlas={() => setAtlasOpen(true)}
           onOpenRepatriation={() => setRepatriationOpen(true)}
+          onOpenReliefs={() => setReliefPlateId("ocean-of-milk")}
           onToggleSound={handleToggleSound}
         />
 
@@ -560,6 +565,10 @@ export default function KhmerExperience() {
           isLoaded={isLoaded}
           lang={lang}
           onEnterSanctuary={() => navigateToSection(1)}
+          onSelectPaintingRelief={(heroId) => {
+            const match = RELIEF_PLATES.find((p) => p.heroPaintingId === heroId);
+            setReliefPlateId(match ? match.id : "ocean-of-milk");
+          }}
         />
 
         <RealmOverlay
@@ -682,6 +691,14 @@ export default function KhmerExperience() {
         lang={lang}
         onToggleLang={handleToggleLang}
         onClose={() => setRepatriationOpen(false)}
+      />
+
+      <BasReliefDecoderModal
+        open={Boolean(reliefPlateId)}
+        initialPlateId={reliefPlateId ?? "ocean-of-milk"}
+        lang={lang}
+        onToggleLang={handleToggleLang}
+        onClose={() => setReliefPlateId(null)}
       />
     </main>
   );

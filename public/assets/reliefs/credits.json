@@ -1,0 +1,38 @@
+{
+  "ocean-of-milk": {
+    "file": "/assets/reliefs/ocean-of-milk.jpg",
+    "origW": 3072,
+    "origH": 2304,
+    "outW": 2000,
+    "outH": 1500,
+    "kb": 1031,
+    "title": "File:Angkor Wat - 074 Churning Wall (8581674020).jpg"
+  },
+  "suryavarman-procession": {
+    "file": "/assets/reliefs/suryavarman-procession.jpg",
+    "origW": 2592,
+    "origH": 1944,
+    "outW": 2000,
+    "outH": 1500,
+    "kb": 1131,
+    "title": "File:Suryavarman II Angkor Wat 0869.jpg"
+  },
+  "tonle-sap-naval": {
+    "file": "/assets/reliefs/tonle-sap-naval.jpg",
+    "origW": 4912,
+    "origH": 3264,
+    "outW": 2200,
+    "outH": 1462,
+    "kb": 1545,
+    "title": "File:Angkor Thom Bayon relief of the Battle of Tonlé Sap.jpg"
+  },
+  "angkor-apsaras": {
+    "file": "/assets/reliefs/angkor-apsaras.jpg",
+    "origW": 4700,
+    "origH": 3603,
+    "outW": 1957,
+    "outH": 1500,
+    "kb": 1078,
+    "title": "File:Nakhon Thom (Angkor Wat), Cambodia. Wellcome L0055705.jpg"
+  }
+}

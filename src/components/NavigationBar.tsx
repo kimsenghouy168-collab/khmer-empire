@@ -14,6 +14,7 @@ interface NavigationBarProps {
   onNavigate: (index: number) => void;
   onOpenAtlas: () => void;
   onOpenRepatriation: () => void;
+  onOpenReliefs: () => void;
   onToggleSound: () => void;
 }
 
@@ -26,6 +27,7 @@ export default function NavigationBar({
   onNavigate,
   onOpenAtlas,
   onOpenRepatriation,
+  onOpenReliefs,
   onToggleSound,
 }: NavigationBarProps) {
   const t = UI_COPY[lang];
@@ -150,13 +152,29 @@ export default function NavigationBar({
           >
             {lang === "km" ? "រតនសម្បត្តិវិលត្រឡប់" : "Returning Home"}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              khmerAudio.unlock();
+              khmerAudio.playHoverChime(1.18);
+              onOpenReliefs();
+            }}
+            onMouseEnter={() => khmerAudio.playHoverChime(1.1)}
+            className={`nav-link-line text-[#c4b090]/78 outline-none transition-colors duration-300 hover:text-[#f5e7ce] focus:outline-none ${
+              lang === "km"
+                ? "font-khmer text-[12.5px] tracking-normal"
+                : "text-[10px] tracking-[0.26em] uppercase"
+            }`}
+          >
+            {lang === "km" ? "ចម្លាក់ថ្មអង្គរ" : "Bas-Reliefs"}
+          </button>
         </nav>
       )}
 
       {/* Right Index Counter, Minimal Typographic Museum Actions, Language Switcher & Audio Toggle */}
       <div className="pointer-events-auto flex shrink-0 items-center gap-2 sm:gap-4">
         {sectionIndex > 0 && !isMonuments && (
-          <span className="hidden whitespace-nowrap font-display text-[10.5px] tracking-[0.2em] text-[#d6ab62]/85 tabular-nums md:inline sm:text-[11px] sm:tracking-[0.24em]">
+          <span className="hidden whitespace-nowrap font-display text-[10.5px] tracking-[0.2em] text-[#d6ab62]/85 tabular-nums lg:inline sm:text-[11px] sm:tracking-[0.24em]">
             0{sectionIndex} / 04
           </span>
         )}
@@ -170,13 +188,13 @@ export default function NavigationBar({
               khmerAudio.playHoverChime(1.12);
               onOpenAtlas();
             }}
-            className="whitespace-nowrap rounded-full px-2.5 py-0.5 text-[#e8d5b3] transition-colors hover:bg-[#2a2013]/85 hover:text-[#fff3d6] sm:px-3"
+            className="whitespace-nowrap rounded-full px-2 py-0.5 text-[#e8d5b3] transition-colors hover:bg-[#2a2013]/85 hover:text-[#fff3d6] sm:px-3"
           >
             <span
               className={
                 lang === "km"
-                  ? "font-khmer text-[10.5px] sm:text-[11px]"
-                  : "font-display text-[9px] tracking-[0.18em] uppercase sm:text-[9.5px]"
+                  ? "font-khmer text-[10px] sm:text-[11px]"
+                  : "font-display text-[8.5px] tracking-[0.16em] uppercase sm:text-[9.5px]"
               }
             >
               {lang === "km" ? "ផែនទី" : "Atlas"}
@@ -190,18 +208,41 @@ export default function NavigationBar({
               khmerAudio.playHoverChime(1.16);
               onOpenRepatriation();
             }}
-            className="whitespace-nowrap rounded-full px-2.5 py-0.5 text-[#e8d5b3] transition-colors hover:bg-[#2a2013]/85 hover:text-[#fff3d6] sm:px-3"
+            className="whitespace-nowrap rounded-full px-2 py-0.5 text-[#e8d5b3] transition-colors hover:bg-[#2a2013]/85 hover:text-[#fff3d6] sm:px-3"
           >
             <span
               className={
                 lang === "km"
-                  ? "font-khmer text-[10.5px] sm:text-[11px]"
-                  : "font-display text-[9px] tracking-[0.18em] uppercase sm:text-[9.5px]"
+                  ? "font-khmer text-[10px] sm:text-[11px]"
+                  : "font-display text-[8.5px] tracking-[0.16em] uppercase sm:text-[9.5px]"
               }
             >
               <span className="sm:hidden">{lang === "km" ? "រតនៈ" : "Returns"}</span>
               <span className="hidden sm:inline">
                 {lang === "km" ? "រតនសម្បត្តិ" : "Returns"}
+              </span>
+            </span>
+          </button>
+          <span className="h-3 w-[1px] bg-[#d6ab62]/25" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => {
+              khmerAudio.unlock();
+              khmerAudio.playHoverChime(1.2);
+              onOpenReliefs();
+            }}
+            className="whitespace-nowrap rounded-full px-2 py-0.5 text-[#e8d5b3] transition-colors hover:bg-[#2a2013]/85 hover:text-[#fff3d6] sm:px-3"
+          >
+            <span
+              className={
+                lang === "km"
+                  ? "font-khmer text-[10px] sm:text-[11px]"
+                  : "font-display text-[8.5px] tracking-[0.16em] uppercase sm:text-[9.5px]"
+              }
+            >
+              <span className="sm:hidden">{lang === "km" ? "ចម្លាក់" : "Reliefs"}</span>
+              <span className="hidden sm:inline">
+                {lang === "km" ? "ចម្លាក់ថ្ម" : "Reliefs"}
               </span>
             </span>
           </button>

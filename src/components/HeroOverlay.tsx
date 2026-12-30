@@ -11,6 +11,7 @@ interface HeroOverlayProps {
   isLoaded: boolean;
   lang: Language;
   onEnterSanctuary: () => void;
+  onSelectPaintingRelief?: (heroPaintingId: string) => void;
 }
 
 export default function HeroOverlay({
@@ -18,6 +19,7 @@ export default function HeroOverlay({
   isLoaded,
   lang,
   onEnterSanctuary,
+  onSelectPaintingRelief,
 }: HeroOverlayProps) {
   const t = UI_COPY[lang];
   const frameRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -185,6 +187,12 @@ export default function HeroOverlay({
                 khmerAudio.playHoverChime(0.95 + idx * 0.08);
               }}
               onMouseLeave={() => setHoveredPainting(null)}
+              onClick={() => {
+                if (!visible) return;
+                khmerAudio.unlock();
+                khmerAudio.playHoverChime(1.16);
+                onSelectPaintingRelief?.(painting.id);
+              }}
               className={`absolute cursor-pointer transition-[filter] duration-500 ${
                 visible && isLoaded ? "pointer-events-auto" : "pointer-events-none"
               } ${getSlotClass(painting)}`}
