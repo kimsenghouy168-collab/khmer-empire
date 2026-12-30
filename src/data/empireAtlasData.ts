@@ -1,4 +1,5 @@
 import { MonumentId } from "@/data/monumentExpeditions";
+import { ERA_TERRITORY_GEO } from "@/data/empireAtlasGeo";
 
 export interface BiText {
   km: string;
@@ -12,16 +13,30 @@ export interface AtlasSite {
   yearBuilt: number;
   yearLabel: BiText;
   king: BiText;
-  category: "capital" | "temple" | "sacred" | "provincial";
+  category: "capital" | "temple" | "sacred" | "provincial" | "outpost";
   /** Real WGS84 [longitude, latitude] coordinates */
   coords: [number, number];
   coordsDisplay: string;
-  photo: string;
+  photo?: string;
   summary: BiText;
   fact: BiText;
   linkedMonumentId?: MonumentId;
   unesco?: boolean;
   isGreaterAngkor?: boolean;
+  /** Secondary archaeological outpost on the imperial frontier */
+  isOutpost?: boolean;
+  /** Label priority (higher = shown first during collision decluttering) */
+  labelPriority?: number;
+  /** Preferred label offset direction at regional zoom to prevent crowding */
+  labelPlacement?: "top" | "bottom" | "left" | "right";
+}
+
+export interface AtlasRegionLabel {
+  id: string;
+  name: BiText;
+  subtitle: BiText;
+  coords: [number, number];
+  tier: "heartland" | "province" | "vassal";
 }
 
 export interface AtlasEra {
@@ -32,20 +47,29 @@ export interface AtlasEra {
   capital: BiText;
   eraTitle: BiText;
   summary: BiText;
+  areaLabel: BiText;
   hospitalsCount: number;
   restHousesCount: number;
-  /** Smooth geographically faithful GeoJSON polygon ring [lng, lat][] */
+  /** 10m-coastline-clipped Direct Imperial Administration ring [lng, lat][] */
   territoryRing: [number, number][];
+  /** 10m-coastline-clipped Outer Mandala Vassal & Tributary Sphere ring [lng, lat][] */
+  mandalaRing: [number, number][];
   activeSiteIds: string[];
   activeHighwayIds: string[];
+  activeRegionIds: string[];
 }
 
 export interface AtlasHighway {
   id: string;
   name: BiText;
+  shortName: BiText;
   lengthKm: number;
   restHouses: number;
+  /** Route type: paved raised-earth royal highway vs. navigable hydraulic/maritime artery */
+  kind: "imperial-road" | "hydraulic-corridor";
   coordinates: [number, number][];
+  /** Key archaeological waystations (dharmasalas, bridges, mountain passes) */
+  stations: { coords: [number, number]; name: BiText }[];
 }
 
 export const ATLAS_SITES: AtlasSite[] = [
@@ -71,6 +95,8 @@ export const ATLAS_SITES: AtlasSite[] = [
     linkedMonumentId: "angkor-wat",
     unesco: true,
     isGreaterAngkor: true,
+    labelPriority: 100,
+    labelPlacement: "bottom",
   },
   {
     id: "bayon",
@@ -94,6 +120,8 @@ export const ATLAS_SITES: AtlasSite[] = [
     linkedMonumentId: "bayon",
     unesco: true,
     isGreaterAngkor: true,
+    labelPriority: 95,
+    labelPlacement: "top",
   },
   {
     id: "koh-ker",
@@ -116,6 +144,8 @@ export const ATLAS_SITES: AtlasSite[] = [
     },
     linkedMonumentId: "koh-ker",
     unesco: true,
+    labelPriority: 72,
+    labelPlacement: "right",
   },
   {
     id: "phnom-kulen",
@@ -137,6 +167,8 @@ export const ATLAS_SITES: AtlasSite[] = [
       en: "The River of a Thousand Lingas sanctifies waters flowing directly south into Angkor's reservoirs.",
     },
     isGreaterAngkor: true,
+    labelPriority: 70,
+    labelPlacement: "top",
   },
   {
     id: "banteay-srei",
@@ -159,6 +191,8 @@ export const ATLAS_SITES: AtlasSite[] = [
     },
     unesco: true,
     isGreaterAngkor: true,
+    labelPriority: 60,
+    labelPlacement: "top",
   },
   {
     id: "ta-prohm",
@@ -181,6 +215,8 @@ export const ATLAS_SITES: AtlasSite[] = [
     },
     unesco: true,
     isGreaterAngkor: true,
+    labelPriority: 62,
+    labelPlacement: "right",
   },
   {
     id: "preah-vihear",
@@ -202,6 +238,8 @@ export const ATLAS_SITES: AtlasSite[] = [
       en: "Inscribed as a UNESCO World Heritage Site on July 7, 2008.",
     },
     unesco: true,
+    labelPriority: 84,
+    labelPlacement: "top",
   },
   {
     id: "sambor-prei-kuk",
@@ -223,6 +261,8 @@ export const ATLAS_SITES: AtlasSite[] = [
       en: "Inscribed as a UNESCO World Heritage Site in 2017.",
     },
     unesco: true,
+    labelPriority: 82,
+    labelPlacement: "bottom",
   },
   {
     id: "beng-mealea",
@@ -243,6 +283,8 @@ export const ATLAS_SITES: AtlasSite[] = [
       km: "ព័ទ្ធជុំវិញដោយកសិណទឹកប្រវែង ១,២ គ.ម និងថែវកាកបាទស្រដៀងអង្គរវត្ត។",
       en: "Framed by a 1.2 km moat with cruciform galleries mirroring Angkor Wat's plan.",
     },
+    labelPriority: 58,
+    labelPlacement: "right",
   },
   {
     id: "banteay-chhmar",
@@ -263,6 +305,8 @@ export const ATLAS_SITES: AtlasSite[] = [
       km: "សាងសង់ឧទ្ទិសដល់ព្រះរាជបុត្រស្រីន្ទ្រកុមារ និងមេទ័ពវីរជនទាំង ៤ អង្គ។",
       en: "Dedicated to Prince Srindrakumara and four heroic Khmer generals.",
     },
+    labelPriority: 68,
+    labelPlacement: "left",
   },
   {
     id: "phimai",
@@ -283,6 +327,8 @@ export const ATLAS_SITES: AtlasSite[] = [
       km: "បែរមុខទៅទិសអាគ្នេយ៍តម្រង់ត្រង់មកកាន់រាជធានីអង្គរ។",
       en: "Uniquely oriented southeast directly down the imperial road toward Angkor.",
     },
+    labelPriority: 90,
+    labelPlacement: "top",
   },
   {
     id: "wat-phu",
@@ -304,47 +350,393 @@ export const ATLAS_SITES: AtlasSite[] = [
       en: "UNESCO World Heritage monument rooted in early Khmer royal cosmology.",
     },
     unesco: true,
+    labelPriority: 88,
+    labelPlacement: "right",
+  },
+
+  // === 8 HISTORICALLY DOCUMENTED IMPERIAL FRONTIER OUTPOSTS & PROVINCIAL CAPITALS ===
+  {
+    id: "muang-singh",
+    name: { km: "ប្រាសាទមឿងសិង្ហ (ស្រីជ័យសិង្ហបុរី)", en: "Prasat Muang Singh" },
+    region: { km: "កញ្ជនបុរី · ព្រំដែនខាងលិចបំផុត", en: "Kanchanaburi · Westernmost Frontier" },
+    yearBuilt: 1190,
+    yearLabel: { km: "គ.ស. ១១៨១–១២១៨", en: "1181–1218 CE (Bayon Style)" },
+    king: { km: "ព្រះបាទជ័យវរ្ម័នទី៧", en: "King Jayavarman VII" },
+    category: "outpost",
+    coords: [99.2414, 14.0403],
+    coordsDisplay: "14.0403° N, 99.2414° E",
+    summary: {
+      km: "បន្ទាយថ្មបាយក្រៀម និងទីប្រជុំជនព្រំដែនខាងលិចបំផុតនៃចក្រភពខ្មែរ នៅតាមដងទន្លេខ្វែណយ ដែលការពារច្រកភ្នំតាណាវស្រី និងផ្លូវពាណិជ្ជកម្មទៅសមុទ្រអាន់ដាម៉ាន់។",
+      en: "Westernmost Bayon-style laterite garrison citadel of the Khmer Empire along the Khwae Noi River, guarding the Tenasserim passes and Andaman trade routes.",
+    },
+    fact: {
+      km: "ត្រូវបានកត់ត្រាក្នុងសិលាចារឹកព្រះខ័ន (K.908) ក្រោមព្រះនាម «ស្រីជ័យសិង្ហបុរី» ដោយមានចម្លាក់ព្រះពោធិសត្វលោកេស្វរៈ។",
+      en: "Identified in the Preah Khan Stele (K.908) as Srijayasimhapura, preserving Bayon-era Avalokiteshvara statues.",
+    },
+    isOutpost: true,
+    labelPriority: 86,
+    labelPlacement: "left",
+  },
+  {
+    id: "lopburi",
+    name: { km: "លវបុរៈ (ប្រាង្គសាមយ៉ត)", en: "Lopburi · Lavapura" },
+    region: { km: "វាលទំនាបចៅព្រះយ៉ា · មជ្ឈមណ្ឌលខាងលិច", en: "Chao Phraya Basin · Western Capital" },
+    yearBuilt: 1020,
+    yearLabel: { km: "សតវត្សរ៍ទី១១–១៣", en: "11th–13th Century CE" },
+    king: { km: "ព្រះបាទសូរ្យវរ្ម័នទី១ – ជ័យវរ្ម័នទី៧", en: "Suryavarman I – Jayavarman VII" },
+    category: "outpost",
+    coords: [100.6141, 14.8029],
+    coordsDisplay: "14.8029° N, 100.6141° E",
+    summary: {
+      km: "រាជធានីភូមិភាគខាងលិចដ៏សំខាន់បំផុតរបស់ចក្រភពខ្មែរ ដែលគ្រប់គ្រងវាលទំនាបទន្លេចៅព្រះយ៉ា និងល្បីល្បាញដោយប្រាសាទប្រាង្គសាមយ៉តរចនាបថបាយ័ន។",
+      en: "Premier Khmer provincial viceroyalty governing the fertile Chao Phraya plain, anchored by the triple-towered Bayon-style sanctuary of Phra Prang Sam Yot.",
+    },
+    fact: {
+      km: "ក្បួនទ័ពលវបុរៈត្រូវបានឆ្លាក់បង្ហាញយ៉ាងច្បាស់លើថែវភាគខាងត្បូងនៃប្រាសាទអង្គរវត្ត។",
+      en: "The royal contingent of Lavapura (Lavo) is famously depicted marching in King Suryavarman II's Angkor Wat bas-reliefs.",
+    },
+    isOutpost: true,
+    labelPriority: 88,
+    labelPlacement: "top",
+  },
+  {
+    id: "phanom-rung",
+    name: { km: "ប្រាសាទភ្នំរុង", en: "Prasat Phanom Rung" },
+    region: { km: "ជួរភ្នំដងរែក · ផ្លូវរាជ្យពាយ័ព្យ", en: "Buriram · Northwest Imperial Road" },
+    yearBuilt: 1120,
+    yearLabel: { km: "សតវត្សរ៍ទី១០–១៣", en: "10th–13th Century CE" },
+    king: { km: "ព្រះបាទសូរ្យវរ្ម័នទី២ – ជ័យវរ្ម័នទី៧", en: "Suryavarman II – Jayavarman VII" },
+    category: "outpost",
+    coords: [102.9423, 14.5319],
+    coordsDisplay: "14.5319° N, 102.9423° E",
+    summary: {
+      km: "មហាប្រាសាទថ្មភក់ពណ៌ផ្កាឈូកសាងសង់លើមាត់ភ្នំភ្លើងរលត់កម្ពស់ ៤០២ ម៉ែត្រ ជាចំណុចស្នូលលើផ្លូវរាជ្យពីអង្គរទៅភិម៉ាយ។",
+      en: "Pink sandstone Shiva sanctuary crowning an extinct 402m volcano along the Angkor–Phimai highway, engineered so sunrise shines through all 15 doorways four times a year.",
+    },
+    fact: {
+      km: "ស្ពាននាគ និងផ្លូវដង្ហែថ្មភក់តំណាងឱ្យភ្នំកៃលាស ជាទីគង់ប្រថាប់របស់ព្រះសិវៈ។",
+      en: "Its ceremonial Naga bridges and axial causeway symbolize Mount Kailasa, sacred abode of Shiva.",
+    },
+    isOutpost: true,
+    labelPriority: 64,
+    labelPlacement: "left",
+  },
+  {
+    id: "preah-khan-ks",
+    name: { km: "ព្រះខ័នកំពង់ស្វាយ (បាកាន)", en: "Preah Khan of Kompong Svay" },
+    region: { km: "ព្រះវិហារ · មជ្ឈមណ្ឌលស្លដែកអង្គរ", en: "Preah Vihear · Imperial Iron Capital" },
+    yearBuilt: 1010,
+    yearLabel: { km: "សតវត្សរ៍ទី១១–១២", en: "11th–12th Century CE" },
+    king: { km: "ព្រះបាទសូរ្យវរ្ម័នទី១ – ជ័យវរ្ម័នទី៧", en: "Suryavarman I – Jayavarman VII" },
+    category: "outpost",
+    coords: [104.781, 13.4005],
+    coordsDisplay: "13.4005° N, 104.7810° E",
+    summary: {
+      km: "បរិវេណប្រាសាទធំជាងគេបំផុតក្នុងប្រវត្តិសាស្ត្រខ្មែរ (២២ គ.ម²) និងជាមជ្ឈមណ្ឌលឧស្សាហកម្មស្លដែកដ៏ធំសម្បើមនៅចុងផ្លូវរាជ្យខាងកើត។",
+      en: "The largest single religious enclosure ever constructed in Cambodia (22 km²), serving as Angkor's industrial iron-smelting capital and Jayavarman VII's wartime headquarters.",
+    },
+    fact: {
+      km: "តភ្ជាប់ដោយផ្លូវរាជ្យខាងកើតប្រវែង ១០៥ គ.ម ដែលមានស្ពានថ្មបាយក្រៀមបុរាណជាង ២០ ស្ពាន រួមទាំងស្ពានប្រាប់ទិស។",
+      en: "Connected to Angkor by the 105 km East Royal Road, crossed by over 20 corbelled laterite bridges including Spean Praptos.",
+    },
+    isOutpost: true,
+    labelPriority: 66,
+    labelPlacement: "right",
+  },
+  {
+    id: "sdok-kak-thom",
+    name: { km: "ប្រាសាទស្ដុកកក់ធំ", en: "Sdok Kak Thom" },
+    region: { km: "ផ្លូវរាជ្យខាងលិច · សិលាចារឹក K.235", en: "Western Highway · Stele K.235" },
+    yearBuilt: 1052,
+    yearLabel: { km: "គ.ស. ១០៥២", en: "1052 CE" },
+    king: { km: "ព្រះបាទឧទយាទិត្យវរ្ម័នទី២", en: "King Udayadityavarman II" },
+    category: "outpost",
+    coords: [102.7302, 13.8395],
+    coordsDisplay: "13.8395° N, 102.7302° E",
+    summary: {
+      km: "ទីតាំងរកឃើញសិលាចារឹកប្រវត្តិសាស្ត្រដ៏សំខាន់បំផុត (K.235) ដែលកត់ត្រាពីពិធីប្រកាសឯករាជ្យឆ្នាំ ៨០២ របស់ព្រះបាទជ័យវរ្ម័នទី២ លើភ្នំគូលែន។",
+      en: "Home of the renowned 1052 CE bilingual Sanskrit-Khmer Stele (K.235)—the foundational primary chronicle recording Jayavarman II's 802 CE Devaraja consecration on Phnom Kulen.",
+    },
+    fact: {
+      km: "សិលាចារឹកនេះរៀបរាប់ពីប្រវត្តិព្រះមហាក្សត្រខ្មែរ ១២ ព្រះអង្គជាប់ៗគ្នាអស់រយៈពេល ២៥០ ឆ្នាំ។",
+      en: "Documents 250 years of uninterrupted Angkorian royal genealogy across twelve successive Khmer monarchs.",
+    },
+    isOutpost: true,
+    labelPriority: 56,
+    labelPlacement: "left",
+  },
+  {
+    id: "angkor-borei",
+    name: { km: "អង្គរបុរី · ភ្នំដា", en: "Angkor Borei · Phnom Da" },
+    region: { km: "តាកែវ · ច្រកពាណិជ្ជកម្មដីសណ្ត", en: "Takeo · Ancient Delta Gateway" },
+    yearBuilt: 540,
+    yearLabel: { km: "សតវត្សរ៍ទី៥–១២", en: "5th–12th Century CE" },
+    king: { km: "សម័យហ្វូណន ចេនឡា និងអង្គរ", en: "Funan, Chenla & Angkor Eras" },
+    category: "outpost",
+    coords: [104.9667, 10.9833],
+    coordsDisplay: "10.9833° N, 104.9667° E",
+    summary: {
+      km: "ទីក្រុងមានកំពែងបុរាណតភ្ជាប់ដោយព្រែកជីកប្រវែង ៩០ គ.ម ទៅកាន់កំពង់ផែអូរកែវ ជាច្រកពាណិជ្ជកម្មសមុទ្រភាគខាងត្បូងនៃចក្រភពខ្មែរ។",
+      en: "Walled ancient citadel linked by a 90 km engineered canal directly to the maritime entrepôt of Oc Eo, anchoring the empire's southern Mekong Delta trade network.",
+    },
+    fact: {
+      km: "ប្រាសាទភ្នំដា និងរូបចម្លាក់ព្រះវិស្ណុដៃប្រាំបីជាស្នាដៃដ៏ល្បីល្បាញនៃសិល្បៈខ្មែរដំបូង។",
+      en: "Phnom Da preserves Cambodia's earliest monumental stone sculptures, including the iconic eight-armed Vishnu.",
+    },
+    isOutpost: true,
+    labelPriority: 84,
+    labelPlacement: "left",
+  },
+  {
+    id: "sayfong",
+    name: { km: "សាយហ្វុង · វៀងច័ន្ទ", en: "Sayfong · Vientiane" },
+    region: { km: "មេគង្គកណ្តាល · ព្រំដែនខាងជើងបំផុត", en: "Middle Mekong · Northern Outpost" },
+    yearBuilt: 1186,
+    yearLabel: { km: "គ.ស. ១១៨៦ (សិលាចារឹក K.368)", en: "1186 CE (Stele K.368)" },
+    king: { km: "ព្រះបាទជ័យវរ្ម័នទី៧", en: "King Jayavarman VII" },
+    category: "outpost",
+    coords: [102.6331, 17.901],
+    coordsDisplay: "17.9010° N, 102.6331° E",
+    summary: {
+      km: "មន្ទីរពេទ្យអរោគ្យសាលា និងទីប្រជុំជនព្រំដែនភាគខាងជើងបំផុតនៃចក្រភពខ្មែរ បញ្ជាក់ដោយសិលាចារឹកសំស្ក្រឹតឆ្នាំ ១១៨៦។",
+      en: "Northernmost confirmed administrative outpost of Jayavarman VII's empire on the Mekong bend, attested by the 1186 CE Sayfong Hospital Stele (K.368).",
+    },
+    fact: {
+      km: "សិលាចារឹកចារថា «ទុក្ខវេទនារបស់ប្រជារាស្ត្រ ជាទុក្ខវេទនារបស់ព្រះមហាក្សត្រ» ដោយផ្តល់ការព្យាបាលដោយឥតគិតថ្លៃដល់គ្រប់វណ្ណៈ។",
+      en: "Its edict proclaims: 'The bodily pain of the subjects became in him a pain of the soul'—guaranteeing free hospital care to all four castes.",
+    },
+    isOutpost: true,
+    labelPriority: 88,
+    labelPlacement: "top",
+  },
+  {
+    id: "vijaya-champa",
+    name: { km: "វិជ័យ · ចាម្ប៉ា (ប្រទេសចំណុះ)", en: "Vijaya · Champa" },
+    region: { km: "ឆ្នេរសមុទ្រខាងកើត · ១១៩០–១២២០", en: "Eastern Coast · Vassal 1190–1220" },
+    yearBuilt: 1190,
+    yearLabel: { km: "គ.ស. ១១៩០–១២២០", en: "1190–1220 CE" },
+    king: { km: "ព្រះបាទជ័យវរ្ម័នទី៧ (គ្រប់គ្រងចាម្ប៉ា)", en: "Jayavarman VII (Khmer Suzerainty)" },
+    category: "outpost",
+    coords: [109.1167, 13.9167],
+    coordsDisplay: "13.9167° N, 109.1167° E",
+    summary: {
+      km: "រាជធានីរបស់នគរចាម្ប៉ា ដែលត្រូវបានព្រះបាទជ័យវរ្ម័នទី៧ វាយដណ្តើម និងដាក់ជាប្រទេសចំណុះចក្រភពខ្មែររយៈពេល ៣០ ឆ្នាំ (១១៩០–១២២០)។",
+      en: "Coastal capital of Champa subdued by Jayavarman VII after the 1177 sack of Angkor and governed as a Khmer imperial province from 1190 to 1220 CE.",
+    },
+    fact: {
+      km: "ការកាន់កាប់ចាម្ប៉ាបានពង្រីកឥទ្ធិពលខ្មែរដល់ឆ្នេរសមុទ្រចិនខាងត្បូង និងផ្លូវសំពៅពាណិជ្ជកម្មអន្តរជាតិ។",
+      en: "Khmer suzerainty over Vijaya extended Angkor's reach all the way to the South China Sea maritime trade lanes.",
+    },
+    isOutpost: true,
+    labelPriority: 88,
+    labelPlacement: "left",
+  },
+];
+
+export const ATLAS_REGION_LABELS: AtlasRegionLabel[] = [
+  {
+    id: "kambujadesa",
+    name: { km: "កម្ពុជទេស", en: "KAMBUJADESA" },
+    subtitle: { km: "មជ្ឈមណ្ឌលចក្រភព", en: "Imperial Heartland" },
+    coords: [104.22, 12.48],
+    tier: "heartland",
+  },
+  {
+    id: "chenla",
+    name: { km: "អាណាចក្រចេនឡា", en: "CHENLA REALM" },
+    subtitle: { km: "សម័យបង្រួបបង្រួម", en: "Unified Principalities" },
+    coords: [104.72, 12.42],
+    tier: "heartland",
+  },
+  {
+    id: "vimayapura",
+    name: { km: "វិមាយបុរៈ · គោរាជ", en: "VIMAYAPURA" },
+    subtitle: { km: "ខ្ពង់រាបគោរាជ", en: "Khorat Plateau" },
+    coords: [103.52, 15.72],
+    tier: "province",
+  },
+  {
+    id: "lavapura",
+    name: { km: "លវបុរៈ", en: "LAVAPURA" },
+    subtitle: { km: "វាលទំនាបចៅព្រះយ៉ា", en: "Chao Phraya Basin" },
+    coords: [100.38, 15.32],
+    tier: "province",
+  },
+  {
+    id: "shresthapura",
+    name: { km: "ស្រេស្ឋបុរៈ", en: "SHRESTHAPURA" },
+    subtitle: { km: "មេគង្គខាងត្បូង", en: "Champasak" },
+    coords: [106.28, 15.42],
+    tier: "province",
+  },
+  {
+    id: "sukhothai",
+    name: { km: "សុខោទ័យ", en: "SUKHOTHAI" },
+    subtitle: { km: "ព្រំដែនភាគពាយ័ព្យ", en: "Northern Frontier" },
+    coords: [99.85, 17.02],
+    tier: "vassal",
+  },
+  {
+    id: "champa",
+    name: { km: "ចាម្ប៉ា · វិជ័យ", en: "CHAMPA" },
+    subtitle: { km: "ប្រទេសចំណុះ ១១៩០–១២២០", en: "Khmer Vassal (1190–1220)" },
+    coords: [108.58, 12.88],
+    tier: "vassal",
+  },
+  {
+    id: "tambralinga",
+    name: { km: "តាម្រលិង្គ", en: "TAMBRALINGA" },
+    subtitle: { km: "ដែនដីចំណុះកោះក្រា", en: "Kra Isthmus Tributary" },
+    coords: [99.55, 9.75],
+    tier: "vassal",
+  },
+  {
+    id: "prey-nokor",
+    name: { km: "ដីសណ្តមេគង្គ", en: "MEKONG DELTA" },
+    subtitle: { km: "ព្រៃនគរ · អូរកែវ", en: "Maritime Delta" },
+    coords: [105.78, 10.12],
+    tier: "province",
+  },
+  {
+    id: "chaktomuk",
+    name: { km: "ចតុមុខ", en: "CHAKTOMUK" },
+    subtitle: { km: "រាជធានីថ្មី ១៤៣១", en: "New Capital (1431)" },
+    coords: [105.35, 11.62],
+    tier: "heartland",
   },
 ];
 
 export const ATLAS_HIGHWAYS: AtlasHighway[] = [
   {
     id: "hw-northwest",
-    name: { km: "ផ្លូវរាជ្យពាយ័ព្យ (អង្គរ → ភិម៉ាយ)", en: "Northwest Imperial Road (Angkor → Phimai)" },
+    name: { km: "ផ្លូវរាជ្យពាយ័ព្យ (អង្គរ → ភ្នំរុង → ភិម៉ាយ)", en: "Northwest Imperial Road (Angkor → Phanom Rung → Phimai)" },
+    shortName: { km: "ពាយ័ព្យ · ភិម៉ាយ", en: "NW · Phimai" },
     lengthKm: 225,
     restHouses: 17,
+    kind: "imperial-road",
     coordinates: [
-      [103.8589, 13.4412],
-      [103.48, 13.76],
-      [103.0992, 14.0706],
-      [102.86, 14.55],
-      [102.4939, 15.2208],
+      [103.8589, 13.4412], // Angkor Thom
+      [103.62, 13.68],     // Srei Snam / Spean Thma
+      [103.38, 13.92],     // Chong Kal
+      [103.22, 14.34],     // Ta Muen Thom (Dangrek Pass)
+      [102.98, 14.49],     // Prasat Muang Tam
+      [102.9423, 14.5319], // Prasat Phanom Rung
+      [102.72, 14.88],     // Buriram plain
+      [102.4939, 15.2208], // Phimai (Vimayapura)
+    ],
+    stations: [
+      { coords: [103.38, 13.92], name: { km: "ធម្មសាលាជងកាល់", en: "Chong Kal Dharmasala" } },
+      { coords: [103.22, 14.34], name: { km: "ច្រកតាមាន់ធំ (ជួរភ្នំដងរែក)", en: "Ta Muen Thom Pass" } },
+      { coords: [102.9423, 14.5319], name: { km: "ប្រាសាទភ្នំរុង", en: "Phanom Rung" } },
+      { coords: [102.72, 14.88], name: { km: "ធម្មសាលាហួយថ្លែង", en: "Huai Thalaeng Rest House" } },
+    ],
+  },
+  {
+    id: "hw-west",
+    name: { km: "ផ្លូវរាជ្យខាងលិច (អង្គរ → ស្ដុកកក់ធំ → លវបុរៈ → មឿងសិង្ហ)", en: "Western Imperial Road (Angkor → Lopburi → Muang Singh)" },
+    shortName: { km: "ខាងលិច · លវបុរៈ", en: "West · Lopburi" },
+    lengthKm: 410,
+    restHouses: 24,
+    kind: "imperial-road",
+    coordinates: [
+      [103.8589, 13.4412], // Angkor Thom
+      [103.42, 13.62],     // Kralanh
+      [103.0992, 14.0706], // Banteay Chhmar branch / Sisophon corridor
+      [102.7302, 13.8395], // Sdok Kak Thom
+      [102.15, 13.98],     // Prachinburi / Si Mahosot
+      [101.35, 14.32],     // Nakhon Nayok / Saraburi
+      [100.6141, 14.8029], // Lopburi (Lavapura)
+      [100.05, 14.48],     // Suphanburi / U Thong
+      [99.2414, 14.0403],  // Prasat Muang Singh (Kanchanaburi)
+    ],
+    stations: [
+      { coords: [103.42, 13.62], name: { km: "ស្ពានទ័ពក្រឡាញ់", en: "Kralanh Laterite Bridge" } },
+      { coords: [102.7302, 13.8395], name: { km: "ស្ដុកកក់ធំ", en: "Sdok Kak Thom" } },
+      { coords: [101.35, 14.32], name: { km: "ធម្មសាលាប្រាចីនបុរី", en: "Prachinburi Waystation" } },
+      { coords: [100.6141, 14.8029], name: { km: "លវបុរៈ (ឡុបបុរី)", en: "Lavapura (Lopburi)" } },
+      { coords: [100.05, 14.48], name: { km: "សុវណ្ណបុរី", en: "Suphanburi Garrison" } },
     ],
   },
   {
     id: "hw-northeast",
-    name: { km: "ផ្លូវរាជ្យឦសាន (អង្គរ → កោះកេរ្តិ៍ → ព្រះវិហារ → វត្តភូ)", en: "Northeast Royal Road (Angkor → Koh Ker → Wat Phu)" },
+    name: { km: "ផ្លូវរាជ្យឦសាន (អង្គរ → កោះកេរ្តិ៍ → ព្រះវិហារ → វត្តភូ)", en: "Northeast Royal Road (Angkor → Koh Ker → Preah Vihear → Wat Phu)" },
+    shortName: { km: "ឦសាន · វត្តភូ", en: "NE · Wat Phu" },
     lengthKm: 245,
     restHouses: 14,
+    kind: "imperial-road",
     coordinates: [
-      [103.867, 13.4125],
-      [104.2378, 13.4767],
-      [104.5364, 13.783],
-      [104.6803, 14.391],
-      [105.28, 14.62],
-      [105.815, 14.8482],
+      [103.867, 13.4125],  // Angkor
+      [104.2378, 13.4767], // Beng Mealea
+      [104.5364, 13.783],  // Koh Ker
+      [104.64, 14.12],     // Sra Em approach
+      [104.6803, 14.391],  // Preah Vihear
+      [105.28, 14.62],     // Khong Chiam / Dangrek East
+      [105.815, 14.8482],  // Wat Phu (Champasak)
+    ],
+    stations: [
+      { coords: [104.2378, 13.4767], name: { km: "ប្រាសាទបឹងមាលា", en: "Beng Mealea" } },
+      { coords: [104.5364, 13.783], name: { km: "កោះកេរ្តិ៍", en: "Koh Ker" } },
+      { coords: [105.28, 14.62], name: { km: "ធម្មសាលាចម្ប៉ាសាក់", en: "Champasak Rest House" } },
     ],
   },
   {
     id: "hw-east",
-    name: { km: "ផ្លូវរាជ្យខាងកើត (អង្គរ → បឹងមាលា → សំបូរព្រៃគុក)", en: "Eastern Highway (Angkor → Sambor Prei Kuk)" },
-    lengthKm: 168,
+    name: { km: "ផ្លូវរាជ្យខាងកើត (អង្គរ → ស្ពានប្រាប់ទិស → ព្រះខ័នកំពង់ស្វាយ)", en: "Eastern Iron Road (Angkor → Spean Praptos → Preah Khan)" },
+    shortName: { km: "ខាងកើត · ព្រះខ័ន", en: "East · Preah Khan" },
+    lengthKm: 105,
     restHouses: 11,
+    kind: "imperial-road",
     coordinates: [
-      [103.867, 13.4125],
-      [104.2378, 13.4767],
-      [104.68, 13.18],
-      [105.0439, 12.8686],
+      [103.867, 13.4125],  // Angkor
+      [104.12, 13.28],     // Damdek
+      [104.35, 13.13],     // Spean Praptos (Kompong Kdei Bridge)
+      [104.58, 13.26],     // Ta Ong
+      [104.781, 13.4005],  // Preah Khan of Kompong Svay
+    ],
+    stations: [
+      { coords: [104.35, 13.13], name: { km: "ស្ពានប្រាប់ទិស (កំពង់ក្តី)", en: "Spean Praptos (86m Bridge)" } },
+      { coords: [104.58, 13.26], name: { km: "ធម្មសាលាតាអុង", en: "Ta Ong Fire Shrine" } },
+    ],
+  },
+  {
+    id: "hw-southeast",
+    name: { km: "ផ្លូវរាជ្យអាគ្នេយ៍ (អង្គរ → សំបូរព្រៃគុក → មេគង្គ)", en: "Southeast Ancestral Road (Angkor → Sambor Prei Kuk → Mekong)" },
+    shortName: { km: "អាគ្នេយ៍ · សំបូរព្រៃគុក", en: "SE · Sambor Prei Kuk" },
+    lengthKm: 168,
+    restHouses: 9,
+    kind: "imperial-road",
+    coordinates: [
+      [103.867, 13.4125],  // Angkor
+      [104.35, 13.13],     // Kompong Kdei
+      [104.72, 12.95],     // Stung Sen crossing
+      [105.0439, 12.8686], // Sambor Prei Kuk
+      [105.45, 12.02],     // Kampong Cham / Indrapura
+    ],
+    stations: [
+      { coords: [104.72, 12.95], name: { km: "ស្ពានស្ទឹងសែន", en: "Stung Sen Crossing" } },
+      { coords: [105.45, 12.02], name: { km: "កំពង់ផែមេគង្គ", en: "Mekong River Port" } },
+    ],
+  },
+  {
+    id: "hw-south",
+    name: { km: "ផ្លូវជលគតិ និងសមុទ្រ (អង្គរ → ទន្លេសាប → អង្គរបុរី)", en: "Tonle Sap & Maritime Corridor (Angkor → Angkor Borei → Coast)" },
+    shortName: { km: "ជលគតិ · ទន្លេសាប", en: "South · Maritime" },
+    lengthKm: 310,
+    restHouses: 12,
+    kind: "hydraulic-corridor",
+    coordinates: [
+      [103.867, 13.4125],  // Angkor
+      [103.92, 13.18],     // Kampong Phluk port
+      [104.22, 12.78],     // Tonle Sap central channel
+      [104.58, 12.38],     // Kampong Chhnang
+      [104.92, 11.56],     // Chaktomuk confluence
+      [104.9667, 10.9833], // Angkor Borei / Phnom Da
+      [105.12, 10.25],     // Oc Eo ancient canal
+    ],
+    stations: [
+      { coords: [104.58, 12.38], name: { km: "កំពង់ឆ្នាំងបុរាណ", en: "Kampong Chhnang Port" } },
+      { coords: [104.92, 11.56], name: { km: "ចតុមុខ", en: "Chaktomuk Confluence" } },
+      { coords: [104.9667, 10.9833], name: { km: "អង្គរបុរី · ភ្នំដា", en: "Angkor Borei Citadel" } },
     ],
   },
 ];
@@ -361,15 +753,14 @@ export const ATLAS_ERAS: AtlasEra[] = [
       km: "ព្រះបាទជ័យវរ្ម័នទី២ បង្រួបបង្រួមចេនឡាទឹក និងចេនឡាគោក ប្រកាសឯករាជ្យលើភ្នំគូលែន និងស្ថាបនាលទ្ធិទេវរាជ។",
       en: "Jayavarman II unifies the Khmer principalities, declares sovereign independence atop Phnom Kulen, and inaugurates the Devaraja tradition.",
     },
+    areaLabel: { km: "~២៤០.០០០ គ.ម²", en: "~240,000 km²" },
     hospitalsCount: 0,
     restHousesCount: 4,
-    territoryRing: [
-      [102.9, 13.9], [103.8, 14.3], [104.9, 14.2], [105.8, 13.7],
-      [106.1, 12.7], [105.6, 11.4], [104.6, 11.1], [103.5, 11.6],
-      [102.8, 12.6], [102.9, 13.9],
-    ],
-    activeSiteIds: ["phnom-kulen", "sambor-prei-kuk"],
-    activeHighwayIds: [],
+    territoryRing: ERA_TERRITORY_GEO["era-802"].core,
+    mandalaRing: ERA_TERRITORY_GEO["era-802"].mandala,
+    activeSiteIds: ["phnom-kulen", "sambor-prei-kuk", "angkor-borei"],
+    activeHighwayIds: ["hw-south"],
+    activeRegionIds: ["chenla", "prey-nokor"],
   },
   {
     id: "era-889",
@@ -382,15 +773,14 @@ export const ATLAS_ERAS: AtlasEra[] = [
       km: "បង្កើតរាជធានីយសោធរបុរៈជុំវិញភ្នំបាខែង ជីកបារាយណ៍ខាងកើតដ៏ធំសម្បើម (៧,៥ គ.ម) និងចាប់ផ្ដើមសង់ប្រាសាទព្រះវិហារ។",
       en: "Establishes Yasodharapura around Phnom Bakheng, excavates the 7.5 km East Baray, and initiates Preah Vihear on the Dangrek cliff.",
     },
+    areaLabel: { km: "~៣៨០.០០០ គ.ម²", en: "~380,000 km²" },
     hospitalsCount: 0,
     restHousesCount: 12,
-    territoryRing: [
-      [102.2, 14.5], [103.5, 15.1], [105.2, 15.3], [106.4, 14.5],
-      [106.7, 12.8], [106.0, 10.7], [104.7, 10.3], [103.3, 11.0],
-      [102.2, 12.4], [101.9, 13.5], [102.2, 14.5],
-    ],
-    activeSiteIds: ["phnom-kulen", "sambor-prei-kuk", "preah-vihear", "wat-phu"],
-    activeHighwayIds: ["hw-east"],
+    territoryRing: ERA_TERRITORY_GEO["era-889"].core,
+    mandalaRing: ERA_TERRITORY_GEO["era-889"].mandala,
+    activeSiteIds: ["phnom-kulen", "sambor-prei-kuk", "preah-vihear", "wat-phu", "angkor-borei"],
+    activeHighwayIds: ["hw-southeast", "hw-south"],
+    activeRegionIds: ["kambujadesa", "shresthapura", "prey-nokor"],
   },
   {
     id: "era-921",
@@ -400,18 +790,25 @@ export const ATLAS_ERAS: AtlasEra[] = [
     capital: { km: "ឆោកគគីរ (កោះកេរ្តិ៍)", en: "Lingapura (Koh Ker)" },
     eraTitle: { km: "រាជធានីពីរ៉ាមីតកោះកេរ្តិ៍", en: "The Pyramid Capital of Koh Ker" },
     summary: {
-      km: "ព្រះបាទជ័យវរ្ម័នទី៤ ផ្លាស់រាជធានីមកកោះកេរ្តិ៍ សាងសង់ប្រាសាទធំរាងពីរ៉ាមីត ៧ ជាន់ កម្ពស់ ៣៦ ម៉ែត្រ និងសិល្បៈចម្លាក់កោះកេរ្តិ៍។",
-      en: "Jayavarman IV moves the royal court to Koh Ker, erecting the 36m 7-tier Prasat Thom pyramid and pioneering dynamic Khmer sculpture.",
+      km: "ព្រះបាទជ័យវរ្ម័នទី៤ ផ្លាស់រាជធានីមកកោះកេរ្តិ៍ សាងសង់ប្រាសាទធំរាងពីរ៉ាមីត ៧ ជាន់ កម្ពស់ ៣៦ ម៉ែត្រ និងពង្រឹងអំណាចដល់ខ្ពង់រាបគោរាជ។",
+      en: "Jayavarman IV moves the royal court to Koh Ker, erecting the 36m 7-tier Prasat Thom pyramid and consolidating power across the Khorat Plateau.",
     },
+    areaLabel: { km: "~៤៧០.០០០ គ.ម²", en: "~470,000 km²" },
     hospitalsCount: 0,
     restHousesCount: 18,
-    territoryRing: [
-      [101.8, 14.8], [103.4, 15.5], [105.4, 15.6], [106.7, 14.7],
-      [107.0, 12.8], [106.2, 10.5], [104.8, 10.0], [103.1, 10.9],
-      [101.9, 12.5], [101.6, 13.7], [101.8, 14.8],
+    territoryRing: ERA_TERRITORY_GEO["era-921"].core,
+    mandalaRing: ERA_TERRITORY_GEO["era-921"].mandala,
+    activeSiteIds: [
+      "phnom-kulen",
+      "sambor-prei-kuk",
+      "preah-vihear",
+      "wat-phu",
+      "koh-ker",
+      "banteay-srei",
+      "angkor-borei",
     ],
-    activeSiteIds: ["phnom-kulen", "sambor-prei-kuk", "preah-vihear", "wat-phu", "koh-ker", "banteay-srei"],
-    activeHighwayIds: ["hw-east", "hw-northeast"],
+    activeHighwayIds: ["hw-southeast", "hw-northeast", "hw-south"],
+    activeRegionIds: ["kambujadesa", "vimayapura", "shresthapura", "prey-nokor"],
   },
   {
     id: "era-1113",
@@ -421,18 +818,32 @@ export const ATLAS_ERAS: AtlasEra[] = [
     capital: { km: "មហានគរ (អង្គរវត្ត)", en: "Angkor (Angkor Wat)" },
     eraTitle: { km: "យុគមាសប្រាសាទអង្គរវត្ត", en: "Golden Age of Angkor Wat" },
     summary: {
-      km: "កសាងមហាប្រាសាទអង្គរវត្តជាកំពូលស្ថាបត្យកម្មពិភពលោក ពង្រីកដែនដីដល់ខ្ពង់រាបគោរាជ និងតភ្ជាប់ផ្លូវរាជ្យទៅកាន់ប្រាសាទភិម៉ាយ។",
+      km: "កសាងមហាប្រាសាទអង្គរវត្តជាកំពូលស្ថាបត្យកម្មពិភពលោក ពង្រីកដែនដីដល់ខ្ពង់រាបគោរាជ វាលទំនាបចៅព្រះយ៉ា និងតភ្ជាប់ផ្លូវរាជ្យទៅកាន់ភិម៉ាយ និងលវបុរៈ។",
       en: "Builds Angkor Wat—the zenith of classical Khmer architecture—while uniting the Khorat Plateau and Chao Phraya basin under Angkor.",
     },
+    areaLabel: { km: "~៧៦០.០០០ គ.ម²", en: "~760,000 km²" },
     hospitalsCount: 0,
     restHousesCount: 45,
-    territoryRing: [
-      [100.3, 15.4], [102.0, 16.5], [104.5, 16.8], [106.5, 15.8],
-      [107.6, 13.8], [107.2, 11.4], [105.9, 9.6], [104.2, 10.2],
-      [102.4, 11.7], [100.6, 13.2], [100.0, 14.4], [100.3, 15.4],
+    territoryRing: ERA_TERRITORY_GEO["era-1113"].core,
+    mandalaRing: ERA_TERRITORY_GEO["era-1113"].mandala,
+    activeSiteIds: [
+      "angkor-wat",
+      "phnom-kulen",
+      "koh-ker",
+      "banteay-srei",
+      "preah-vihear",
+      "sambor-prei-kuk",
+      "beng-mealea",
+      "phimai",
+      "wat-phu",
+      "lopburi",
+      "phanom-rung",
+      "preah-khan-ks",
+      "sdok-kak-thom",
+      "angkor-borei",
     ],
-    activeSiteIds: ["angkor-wat", "phnom-kulen", "koh-ker", "banteay-srei", "preah-vihear", "sambor-prei-kuk", "beng-mealea", "phimai", "wat-phu"],
-    activeHighwayIds: ["hw-east", "hw-northeast", "hw-northwest"],
+    activeHighwayIds: ["hw-northwest", "hw-west", "hw-northeast", "hw-east", "hw-southeast", "hw-south"],
+    activeRegionIds: ["kambujadesa", "vimayapura", "lavapura", "shresthapura", "sukhothai", "tambralinga", "prey-nokor"],
   },
   {
     id: "era-1181",
@@ -442,18 +853,26 @@ export const ATLAS_ERAS: AtlasEra[] = [
     capital: { km: "អង្គរធំ (ប្រាសាទបាយ័ន)", en: "Angkor Thom (The Bayon)" },
     eraTitle: { km: "ចក្រភពខ្មែរដល់កម្រិតកំពូល", en: "Zenith of the Khmer Empire" },
     summary: {
-      km: "រំដោះនគរ ស្ថាបនាអង្គរធំ បាយ័ន តាព្រហ្ម បន្ទាយឆ្មារ ព្រមទាំងកសាងមន្ទីរពេទ្យ ១០២ (អរោគ្យសាលា) និងធម្មសាលា ១២១ ទូទាំងអាស៊ីអាគ្នេយ៍។",
-      en: "Reclaims Angkor, constructs Angkor Thom, Bayon, Ta Prohm & Banteay Chhmar, and establishes 102 public hospitals and 121 highway rest houses.",
+      km: "រំដោះនគរ ស្ថាបនាអង្គរធំ បាយ័ន តាព្រហ្ម បន្ទាយឆ្មារ មឿងសិង្ហ សាយហ្វុង និងគ្រប់គ្រងចាម្ប៉ា (១១៩០–១២២០) ព្រមទាំងកសាងមន្ទីរពេទ្យ ១០២ និងធម្មសាលា ១២១ ទូទាំងអាស៊ីអាគ្នេយ៍។",
+      en: "Reclaims Angkor, constructs Angkor Thom, Bayon, Ta Prohm & Muang Singh, subdues Champa (1190–1220), and builds 102 hospitals and 121 highway rest houses across Southeast Asia.",
     },
+    areaLabel: { km: "~៩៨០.០០០ គ.ម²", en: "~980,000 km²" },
     hospitalsCount: 102,
     restHousesCount: 121,
-    territoryRing: [
-      [99.2, 16.4], [101.6, 17.8], [104.2, 18.0], [106.8, 16.9],
-      [108.6, 14.8], [108.7, 11.8], [106.6, 9.2], [104.4, 9.9],
-      [102.2, 11.7], [100.1, 12.6], [99.1, 14.5], [99.2, 16.4],
-    ],
+    territoryRing: ERA_TERRITORY_GEO["era-1181"].core,
+    mandalaRing: ERA_TERRITORY_GEO["era-1181"].mandala,
     activeSiteIds: ATLAS_SITES.map((s) => s.id),
-    activeHighwayIds: ["hw-east", "hw-northeast", "hw-northwest"],
+    activeHighwayIds: ["hw-northwest", "hw-west", "hw-northeast", "hw-east", "hw-southeast", "hw-south"],
+    activeRegionIds: [
+      "kambujadesa",
+      "vimayapura",
+      "lavapura",
+      "shresthapura",
+      "sukhothai",
+      "champa",
+      "tambralinga",
+      "prey-nokor",
+    ],
   },
   {
     id: "era-1431",
@@ -466,14 +885,13 @@ export const ATLAS_ERAS: AtlasEra[] = [
       km: "ដោយសារការប្រែប្រួលអាកាសធាតុមូសុង និងពាណិជ្ជកម្មសមុទ្រ រាជធានីផ្លាស់មកទន្លេចតុមុខ ប៉ុន្តែអង្គរវត្តនៅតែជាទីសក្ការៈមិនដែលបោះបង់ចោលឡើយ។",
       en: "Driven by extreme monsoon shifts and booming maritime trade, the royal court shifts to Phnom Penh—yet Angkor Wat remains a living sanctuary.",
     },
+    areaLabel: { km: "~២៦០.០០០ គ.ម²", en: "~260,000 km²" },
     hospitalsCount: 18,
     restHousesCount: 34,
-    territoryRing: [
-      [102.4, 14.2], [103.9, 14.6], [105.5, 14.4], [106.6, 13.4],
-      [106.4, 11.4], [105.2, 10.3], [103.5, 10.7], [102.5, 12.2],
-      [102.4, 14.2],
-    ],
-    activeSiteIds: ["angkor-wat", "bayon", "koh-ker", "preah-vihear", "sambor-prei-kuk"],
-    activeHighwayIds: ["hw-east"],
+    territoryRing: ERA_TERRITORY_GEO["era-1431"].core,
+    mandalaRing: ERA_TERRITORY_GEO["era-1431"].mandala,
+    activeSiteIds: ["angkor-wat", "bayon", "koh-ker", "preah-vihear", "sambor-prei-kuk", "angkor-borei"],
+    activeHighwayIds: ["hw-southeast", "hw-south"],
+    activeRegionIds: ["chaktomuk", "prey-nokor"],
   },
 ];
