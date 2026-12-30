@@ -16,6 +16,7 @@ import MonumentsOverlay from "@/components/MonumentsOverlay";
 import RealmDetailModal from "@/components/RealmDetailModal";
 import MonumentExplorerModal from "@/components/MonumentExplorerModal";
 import ImperialAtlasModal from "@/components/atlas/ImperialAtlasModal";
+import ReturningHomeModal from "@/components/repatriation/ReturningHomeModal";
 import AtmosphereOverlay from "@/components/AtmosphereOverlay";
 import NavigationBar from "@/components/NavigationBar";
 import CustomCursor from "@/components/CustomCursor";
@@ -63,6 +64,7 @@ export default function KhmerExperience() {
   const [activeDetail, setActiveDetail] = useState<RealmDetail | null>(null);
   const [explorerMonumentId, setExplorerMonumentId] = useState<MonumentId | null>(null);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const [repatriationOpen, setRepatriationOpen] = useState(false);
   const [isCrystalHovered, setIsCrystalHovered] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true); // Audio ON by default — unlocks automatically on first gesture!
   const [audioUnlocked, setAudioUnlocked] = useState(false);
@@ -177,7 +179,7 @@ export default function KhmerExperience() {
    * 4. Once user rests for ~2.6s after the interactive window, particles coalesce smoothly back into solid 3D ("reforming" -> "solid").
    */
   useEffect(() => {
-    if (!isLoaded || activeDetail || explorerMonumentId || atlasOpen) return;
+    if (!isLoaded || activeDetail || explorerMonumentId || atlasOpen || repatriationOpen) return;
     if (sectionIndex !== 0 && sectionIndex !== 4) {
       setSandPhase("solid");
       return;
@@ -214,7 +216,7 @@ export default function KhmerExperience() {
     }
 
     return () => window.clearTimeout(timer);
-  }, [sandPhase, sectionIndex, monumentIndex, isLoaded, activeDetail, explorerMonumentId, atlasOpen]);
+  }, [sandPhase, sectionIndex, monumentIndex, isLoaded, activeDetail, explorerMonumentId, atlasOpen, repatriationOpen]);
 
   const handleToggleSandNow = useCallback(() => {
     khmerAudio.playMorphSlide();
@@ -307,7 +309,7 @@ export default function KhmerExperience() {
     if (!isLoaded) return;
 
     const onWheel = (e: WheelEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen) return;
       e.preventDefault();
       if (isTransitioningRef.current) return;
 
@@ -359,7 +361,7 @@ export default function KhmerExperience() {
     };
 
     const onTouchStart = (e: TouchEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest("button, a, input, [role='button']")) {
         touchStartYRef.current = null;
@@ -371,7 +373,7 @@ export default function KhmerExperience() {
     };
 
     const onTouchEnd = (e: TouchEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen || touchStartYRef.current === null || touchStartXRef.current === null) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen || touchStartYRef.current === null || touchStartXRef.current === null) return;
       const dy = touchStartYRef.current - e.changedTouches[0].clientY;
       const dx = touchStartXRef.current - e.changedTouches[0].clientX;
       touchStartYRef.current = null;
@@ -394,7 +396,7 @@ export default function KhmerExperience() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (activeDetail || explorerMonumentId || atlasOpen) return;
+      if (activeDetail || explorerMonumentId || atlasOpen || repatriationOpen) return;
       if (e.key === "ArrowDown" || e.key === "PageDown") {
         e.preventDefault();
         if (sectionIndex === 3) {
@@ -432,6 +434,7 @@ export default function KhmerExperience() {
     activeDetail,
     explorerMonumentId,
     atlasOpen,
+    repatriationOpen,
     navigateToSection,
     handleSelectMonument,
     playMandalaCircularVoyage,
@@ -478,7 +481,7 @@ export default function KhmerExperience() {
   };
 
   const isFramed = sectionIndex > 0;
-  const isModalOpen = Boolean(activeDetail) || Boolean(explorerMonumentId) || atlasOpen;
+  const isModalOpen = Boolean(activeDetail) || Boolean(explorerMonumentId) || atlasOpen || repatriationOpen;
   const showSandCue = isLoaded && !isModalOpen && (sectionIndex === 0 || sectionIndex === 4);
   const sandCopy = UI_COPY[lang].sandCue;
 
@@ -548,6 +551,7 @@ export default function KhmerExperience() {
           onToggleLang={handleToggleLang}
           onNavigate={navigateToSection}
           onOpenAtlas={() => setAtlasOpen(true)}
+          onOpenRepatriation={() => setRepatriationOpen(true)}
           onToggleSound={handleToggleSound}
         />
 
@@ -671,6 +675,13 @@ export default function KhmerExperience() {
           if (idx >= 0) setMonumentIndex(idx);
         }}
         onClose={() => setAtlasOpen(false)}
+      />
+
+      <ReturningHomeModal
+        open={repatriationOpen}
+        lang={lang}
+        onToggleLang={handleToggleLang}
+        onClose={() => setRepatriationOpen(false)}
       />
     </main>
   );
