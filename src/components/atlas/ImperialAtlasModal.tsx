@@ -7,11 +7,6 @@ import {
   X,
   Play,
   Pause,
-  Crosshair,
-  Globe,
-  Layers,
-  Route,
-  Box,
   ChevronRight,
   ChevronLeft,
 } from "lucide-react";
@@ -728,7 +723,7 @@ export default function ImperialAtlasModal({
             </div>
           </div>
 
-          {/* Center Map Controls (Satellite / Royal Roads / Zoom Presets) */}
+          {/* Center Map Controls — Clean Editorial Typography (Zero Cluttered UI Icons) */}
           <div className="pointer-events-auto hidden items-center gap-1 rounded-full border border-[#d6ab62]/25 bg-[#0f0c08]/88 p-1 backdrop-blur-md md:flex">
             <button
               type="button"
@@ -736,14 +731,13 @@ export default function ImperialAtlasModal({
                 khmerAudio.playHoverChime(1.06);
                 setBasemapMode((m) => (m === "antique" ? "satellite" : "antique"));
               }}
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] transition-all ${
+              className={`whitespace-nowrap rounded-full px-3 py-1 text-[11px] transition-all ${
                 basemapMode === "satellite"
                   ? "bg-[#2e2111] text-[#fff1d4]"
                   : "text-[#cbb89a]/85 hover:text-[#fff1d4]"
               }`}
             >
-              <Layers className="h-3.5 w-3.5 shrink-0 text-[#e6be72]" />
-              <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-wider uppercase"}>
+              <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-[0.16em] uppercase"}>
                 {basemapMode === "satellite"
                   ? isKm
                     ? "ផ្កាយរណប"
@@ -759,22 +753,21 @@ export default function ImperialAtlasModal({
               onClick={handleToggleHighways}
               className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] transition-all ${
                 showHighways
-                  ? "border border-[#ffae42]/55 bg-[#36220e] text-[#ffebc2]"
+                  ? "border border-[#d6ab62]/50 bg-[#2c1f10] text-[#fff0cf]"
                   : "border border-transparent text-[#cbb89a]/60 hover:text-[#fff1d4]"
               }`}
             >
-              <Route className={`h-3.5 w-3.5 shrink-0 ${showHighways ? "text-[#ffbe5c]" : "text-[#e6be72]/60"}`} />
-              <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-wider uppercase"}>
+              <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-[0.16em] uppercase"}>
                 {isKm ? "ផ្លូវរាជ្យ" : "Roads"}
               </span>
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  showHighways ? "bg-[#ffbe5c] shadow-[0_0_8px_#ffbe5c]" : "bg-[#8d795b]/40"
+                  showHighways ? "bg-[#f2cd82] shadow-[0_0_8px_#f2cd82]" : "bg-[#8d795b]/40"
                 }`}
               />
             </button>
 
-            <span className="h-4 w-[1px] bg-[#d6ab62]/20" />
+            <span className="h-3.5 w-[1px] bg-[#d6ab62]/20" />
 
             <button
               type="button"
@@ -782,10 +775,9 @@ export default function ImperialAtlasModal({
                 khmerAudio.playHoverChime(1.12);
                 flyToGreaterAngkor();
               }}
-              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] text-[#e6d1ab] transition-colors hover:bg-[#241a0e] hover:text-white"
+              className="whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] text-[#e6d1ab] transition-colors hover:bg-[#241a0e] hover:text-white"
             >
-              <Crosshair className="h-3.5 w-3.5 shrink-0 text-[#e6be72]" />
-              <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-wider uppercase"}>
+              <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-[0.16em] uppercase"}>
                 {isKm ? "អង្គរ" : "Angkor"}
               </span>
             </button>
@@ -796,10 +788,9 @@ export default function ImperialAtlasModal({
                 khmerAudio.playHoverChime(1.0);
                 flyToEmpireOverview();
               }}
-              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] text-[#e6d1ab] transition-colors hover:bg-[#241a0e] hover:text-white"
+              className="whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] text-[#e6d1ab] transition-colors hover:bg-[#241a0e] hover:text-white"
             >
-              <Globe className="h-3.5 w-3.5 shrink-0 text-[#e6be72]" />
-              <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-wider uppercase"}>
+              <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-[0.16em] uppercase"}>
                 {isKm ? "ចក្រភព" : "Empire"}
               </span>
             </button>
@@ -1046,13 +1037,12 @@ export default function ImperialAtlasModal({
                     onClose();
                     onOpen3DMonument(selectedSite.linkedMonumentId!);
                   }}
-                  className={`mt-5 flex w-full items-center justify-center gap-2 border border-[#e6be72]/70 bg-[#251b0e] px-4 py-2.5 text-[#fff2d4] transition-colors hover:bg-[#352613] ${
+                  className={`mt-5 flex w-full items-center justify-center border border-[#d6ab62]/65 bg-[#251b0e] px-4 py-2.5 text-[#fff2d4] transition-colors hover:border-[#f2cd82] hover:bg-[#352613] ${
                     isKm
                       ? "font-khmer text-[12.5px]"
                       : "font-display text-[10.5px] tracking-[0.22em] uppercase"
                   }`}
                 >
-                  <Box className="h-4 w-4 text-[#f0c97a]" />
                   <span>
                     {isKm
                       ? "ទស្សនាការសាងសង់ 3D នៃប្រាសាទនេះ"

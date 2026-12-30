@@ -5,12 +5,8 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   X,
-  Maximize2,
   ChevronRight,
   ChevronLeft,
-  ShieldCheck,
-  Landmark,
-  Plane,
 } from "lucide-react";
 import {
   PHNOM_PENH_MUSEUM_COORDS,
@@ -144,7 +140,7 @@ export default function ReturningHomeModal({
     const ppPt = map.project(PHNOM_PENH_MUSEUM_COORDS);
     const templePt = map.project(cur.originCoords);
     parts.push(
-      `<line x1="${ppPt.x.toFixed(1)}" y1="${ppPt.y.toFixed(1)}" x2="${templePt.x.toFixed(1)}" y2="${templePt.y.toFixed(1)}" stroke="#8de0b2" stroke-width="1.8" stroke-dasharray="3 3" stroke-opacity="0.85" />`
+      `<line x1="${ppPt.x.toFixed(1)}" y1="${ppPt.y.toFixed(1)}" x2="${templePt.x.toFixed(1)}" y2="${templePt.y.toFixed(1)}" stroke="#e8c37a" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.75" />`
     );
 
     // 4. Overseas City Beacon + Label
@@ -152,31 +148,31 @@ export default function ReturningHomeModal({
     const cityLabel = cur.abroadCity[curIsKm ? "km" : "en"].split(" ·")[0];
     const cityBoxW = Math.max(110, cityLabel.length * 7.2 + 24);
     parts.push(
-      `<circle cx="${startPt.x.toFixed(1)}" cy="${startPt.y.toFixed(1)}" r="10" fill="rgba(240,190,100,0.22)" stroke="#f2cd82" stroke-width="1.2" />`
+      `<circle cx="${startPt.x.toFixed(1)}" cy="${startPt.y.toFixed(1)}" r="10" fill="rgba(214,171,98,0.18)" stroke="#d6ab62" stroke-width="1.1" />`
     );
     parts.push(
-      `<circle cx="${startPt.x.toFixed(1)}" cy="${startPt.y.toFixed(1)}" r="4.5" fill="#fff1cc" />`
+      `<circle cx="${startPt.x.toFixed(1)}" cy="${startPt.y.toFixed(1)}" r="4.2" fill="#e8c37a" />`
     );
     parts.push(
       `<g transform="translate(${startPt.x.toFixed(1)}, ${(startPt.y - 22).toFixed(1)})">
-        <rect x="${(-cityBoxW / 2).toFixed(1)}" y="-13" width="${cityBoxW.toFixed(1)}" height="24" rx="12" fill="rgba(16,12,8,0.9)" stroke="rgba(240,190,100,0.65)" stroke-width="1" />
-        <text x="0" y="3" text-anchor="middle" fill="#f7e6c4" font-size="11" class="${curIsKm ? "font-khmer" : "font-display"}">${cityLabel}</text>
+        <rect x="${(-cityBoxW / 2).toFixed(1)}" y="-13" width="${cityBoxW.toFixed(1)}" height="24" rx="12" fill="rgba(16,12,8,0.9)" stroke="rgba(214,171,98,0.55)" stroke-width="1" />
+        <text x="0" y="3" text-anchor="middle" fill="#e8d6b6" font-size="11" class="${curIsKm ? "font-khmer" : "font-display"}">${cityLabel}</text>
       </g>`
     );
 
-    // 5. Phnom Penh National Museum Destination Beacon
+    // 5. Phnom Penh National Museum Destination Beacon (Unified Antique Gold & Ivory)
     const ppLabel = curIsKm ? "សារមន្ទីរជាតិ · ភ្នំពេញ" : "National Museum · Phnom Penh";
     const ppBoxW = Math.max(150, ppLabel.length * 7.0 + 26);
     parts.push(
-      `<circle cx="${ppPt.x.toFixed(1)}" cy="${ppPt.y.toFixed(1)}" r="14" fill="rgba(122,209,159,0.2)" stroke="#8de0b2" stroke-width="1.3" />`
+      `<circle cx="${ppPt.x.toFixed(1)}" cy="${ppPt.y.toFixed(1)}" r="14" fill="rgba(242,205,130,0.2)" stroke="#f2cd82" stroke-width="1.3" />`
     );
     parts.push(
-      `<circle cx="${ppPt.x.toFixed(1)}" cy="${ppPt.y.toFixed(1)}" r="5.2" fill="#b4f5d0" stroke="#0d1a13" stroke-width="1.6" />`
+      `<circle cx="${ppPt.x.toFixed(1)}" cy="${ppPt.y.toFixed(1)}" r="5.2" fill="#fff2cf" stroke="#1a1309" stroke-width="1.6" />`
     );
     parts.push(
       `<g transform="translate(${ppPt.x.toFixed(1)}, ${(ppPt.y + 26).toFixed(1)})">
-        <rect x="${(-ppBoxW / 2).toFixed(1)}" y="-12" width="${ppBoxW.toFixed(1)}" height="24" rx="12" fill="rgba(12,24,18,0.94)" stroke="rgba(141,224,178,0.75)" stroke-width="1" />
-        <text x="0" y="4" text-anchor="middle" fill="#d9f9e7" font-size="11" class="${curIsKm ? "font-khmer" : "font-display"}">${ppLabel}</text>
+        <rect x="${(-ppBoxW / 2).toFixed(1)}" y="-12" width="${ppBoxW.toFixed(1)}" height="24" rx="12" fill="rgba(24,17,9,0.95)" stroke="rgba(242,205,130,0.75)" stroke-width="1" />
+        <text x="0" y="4" text-anchor="middle" fill="#fff3d4" font-size="11" class="${curIsKm ? "font-khmer" : "font-display"}">${ppLabel}</text>
       </g>`
     );
 
@@ -342,9 +338,9 @@ export default function ReturningHomeModal({
         >
           <defs>
             <linearGradient id="homecomingGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#f0be64" />
-              <stop offset="65%" stopColor="#ffe5a3" />
-              <stop offset="100%" stopColor="#8de0b2" />
+              <stop offset="0%" stopColor="#b8883b" />
+              <stop offset="60%" stopColor="#e8c37a" />
+              <stop offset="100%" stopColor="#fff1cf" />
             </linearGradient>
             <filter id="repatGlow" x="-30%" y="-30%" width="160%" height="160%">
               <feGaussianBlur stdDeviation="5" />
@@ -359,7 +355,7 @@ export default function ReturningHomeModal({
         {/* TOP FLOATING HEADER BAR */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-4 py-3.5 sm:px-7 sm:py-5">
           <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-[#d6ab62]/28 bg-[#0f0c08]/88 px-4 py-2 backdrop-blur-md">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#8de0b2]" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e6be72]" />
             <div className="flex items-baseline gap-2.5">
               <h2
                 className={`text-[#f6e8cc] ${
@@ -370,7 +366,7 @@ export default function ReturningHomeModal({
               >
                 {isKm ? "រតនសម្បត្តិវិលត្រឡប់មកមាតុភូមិ" : "RETURNING HOME"}
               </h2>
-              <span className="hidden font-display text-[10.5px] tracking-[0.16em] text-[#8de0b2]/90 sm:inline">
+              <span className="hidden font-display text-[10.5px] tracking-[0.16em] text-[#d6ab62]/80 sm:inline">
                 2,200+ ARTIFACTS · 1996–2026
               </span>
             </div>
@@ -410,18 +406,15 @@ export default function ReturningHomeModal({
 
         {/* BOTTOM-LEFT EXHIBITION SUMMARY CARD (Desktop) */}
         <div className="pointer-events-auto absolute bottom-5 left-5 z-20 hidden max-w-md rounded-2xl border border-[#d6ab62]/24 bg-[#0d0a07]/90 px-5 py-4 backdrop-blur-xl md:block">
-          <div className="flex items-center gap-2 text-[#8de0b2]">
-            <Landmark className="h-4 w-4" />
-            <span
-              className={
-                isKm
-                  ? "font-khmer text-[12px]"
-                  : "font-display text-[10px] tracking-[0.22em] uppercase"
-              }
-            >
-              {isKm ? "សារមន្ទីរជាតិកម្ពុជា · រាជធានីភ្នំពេញ" : "NATIONAL MUSEUM OF CAMBODIA · PHNOM PENH"}
-            </span>
-          </div>
+          <p
+            className={`text-[#d6ab62] ${
+              isKm
+                ? "font-khmer text-[12px]"
+                : "font-display text-[10px] tracking-[0.22em] uppercase"
+            }`}
+          >
+            {isKm ? "សារមន្ទីរជាតិកម្ពុជា · រាជធានីភ្នំពេញ" : "NATIONAL MUSEUM OF CAMBODIA · PHNOM PENH"}
+          </p>
           <p
             className={`mt-2 text-[#dfd0b4]/88 ${
               isKm ? "font-khmer text-[12.5px] leading-[1.8]" : "text-[12.5px] leading-relaxed"
@@ -491,19 +484,17 @@ export default function ReturningHomeModal({
                   setLightboxOpen(true);
                 }}
                 aria-label="Inspect full-resolution photograph"
-                className="absolute right-3.5 top-3.5 flex items-center gap-1.5 rounded-full border border-[#d6ab62]/35 bg-[#0d0a07]/80 px-2.5 py-1 text-[10px] text-[#f3e2c2] backdrop-blur-md transition-colors hover:border-[#f0c97a] hover:bg-[#241b10]"
+                className="absolute right-3.5 top-3.5 rounded-full border border-[#d6ab62]/35 bg-[#0d0a07]/80 px-3 py-1 text-[10px] text-[#f3e2c2] backdrop-blur-md transition-colors hover:border-[#f0c97a] hover:bg-[#241b10]"
               >
-                <Maximize2 className="h-3 w-3 text-[#e6be72]" />
-                <span className={isKm ? "font-khmer" : "font-display tracking-wider uppercase"}>
+                <span className={isKm ? "font-khmer" : "font-display tracking-[0.18em] uppercase"}>
                   {isKm ? "ពង្រីកមើល" : "Inspect"}
                 </span>
               </button>
 
               {/* Bottom Homecoming Badge */}
               <div className="absolute bottom-2.5 left-4 right-4 flex items-center justify-between text-[10.5px]">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8de0b2]/45 bg-[#102319]/90 px-2.5 py-0.5 text-[#aef2cc] backdrop-blur-sm">
-                  <Plane className="h-3 w-3" />
-                  <span className={isKm ? "font-khmer" : "font-display tracking-wider"}>
+                <span className="rounded-full border border-[#d6ab62]/45 bg-[#17110a]/90 px-3 py-0.5 text-[#f2d89f] backdrop-blur-sm">
+                  <span className={isKm ? "font-khmer" : "font-display tracking-[0.14em]"}>
                     {isKm
                       ? `វិលត្រឡប់ ${selected.returnYear} · ${selected.distanceKm.toLocaleString()} គ.ម`
                       : `RETURNED ${selected.returnYear} · ${selected.distanceKm.toLocaleString()} KM`}
@@ -555,7 +546,7 @@ export default function ReturningHomeModal({
               </p>
 
               <p
-                className={`mt-3.5 border-l-2 border-[#8de0b2]/60 pl-3.5 text-[#cde9d9]/90 ${
+                className={`mt-3.5 border-l-2 border-[#d6ab62]/55 pl-3.5 text-[#d7c4a3]/90 ${
                   isKm
                     ? "font-khmer text-[12.5px] leading-[1.8]"
                     : "text-[12.5px] leading-relaxed"
@@ -581,8 +572,8 @@ export default function ReturningHomeModal({
                         <span
                           className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border ${
                             isLast
-                              ? "border-[#8de0b2] bg-[#8de0b2] shadow-[0_0_10px_#8de0b2]"
-                              : "border-[#d6ab62] bg-[#14100b]"
+                              ? "border-[#f2cd82] bg-[#f2cd82] shadow-[0_0_10px_rgba(242,205,130,0.7)]"
+                              : "border-[#d6ab62]/70 bg-[#14100b]"
                           }`}
                         />
                         <div className="flex items-baseline gap-2">
@@ -646,7 +637,7 @@ export default function ReturningHomeModal({
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-                        <span className="absolute right-1.5 top-1 rounded bg-[#0c1a13]/85 px-1.5 py-0.5 font-display text-[8.5px] text-[#9de6bc]">
+                        <span className="absolute right-1.5 top-1 rounded bg-[#140f09]/85 px-1.5 py-0.5 font-display text-[8.5px] text-[#ebd098]">
                           {ex.returnYear}
                         </span>
                         <span

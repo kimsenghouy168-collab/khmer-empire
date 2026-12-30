@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Volume2, VolumeX, Compass, ShieldCheck } from "lucide-react";
+import { Volume2, VolumeX } from "lucide-react";
 import { khmerAudio } from "@/lib/audioEngine";
 import { Language, UI_COPY } from "@/lib/i18n";
 
@@ -126,7 +126,7 @@ export default function NavigationBar({
               onOpenAtlas();
             }}
             onMouseEnter={() => khmerAudio.playHoverChime(1.04)}
-            className={`nav-link-line text-[#e5c27b]/90 outline-none transition-colors duration-300 hover:text-[#fff1d4] focus:outline-none ${
+            className={`nav-link-line text-[#c4b090]/78 outline-none transition-colors duration-300 hover:text-[#f5e7ce] focus:outline-none ${
               lang === "km"
                 ? "font-khmer text-[12.5px] tracking-normal"
                 : "text-[10px] tracking-[0.26em] uppercase"
@@ -142,7 +142,7 @@ export default function NavigationBar({
               onOpenRepatriation();
             }}
             onMouseEnter={() => khmerAudio.playHoverChime(1.08)}
-            className={`nav-link-line text-[#9de6bc]/90 outline-none transition-colors duration-300 hover:text-[#e6fff0] focus:outline-none ${
+            className={`nav-link-line text-[#c4b090]/78 outline-none transition-colors duration-300 hover:text-[#f5e7ce] focus:outline-none ${
               lang === "km"
                 ? "font-khmer text-[12.5px] tracking-normal"
                 : "text-[10px] tracking-[0.26em] uppercase"
@@ -153,60 +153,59 @@ export default function NavigationBar({
         </nav>
       )}
 
-      {/* Right Index Counter, Phase 1 Atlas & Phase 2 Returning Home Pills, Language Switcher & Audio Toggle */}
-      <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-3.5">
+      {/* Right Index Counter, Minimal Typographic Museum Actions, Language Switcher & Audio Toggle */}
+      <div className="pointer-events-auto flex shrink-0 items-center gap-2 sm:gap-4">
         {sectionIndex > 0 && !isMonuments && (
           <span className="hidden whitespace-nowrap font-display text-[10.5px] tracking-[0.2em] text-[#d6ab62]/85 tabular-nums md:inline sm:text-[11px] sm:tracking-[0.24em]">
             0{sectionIndex} / 04
           </span>
         )}
 
-        {/* Phase 1: Imperial Atlas */}
-        <button
-          type="button"
-          onClick={() => {
-            khmerAudio.unlock();
-            khmerAudio.playHoverChime(1.12);
-            onOpenAtlas();
-          }}
-          className="flex items-center gap-1.5 rounded-full border border-[#d6ab62]/40 bg-[#16110c]/75 px-2.5 py-1 text-[#f3e2c2] backdrop-blur-sm transition-colors hover:border-[#f0c97a] hover:bg-[#241b10] sm:px-3"
-        >
-          <Compass className="h-3.5 w-3.5 shrink-0 text-[#e6be72]" />
-          <span
-            className={`whitespace-nowrap ${
-              lang === "km"
-                ? "font-khmer text-[10.5px] sm:text-[11.5px]"
-                : "font-display text-[9px] tracking-[0.16em] uppercase sm:text-[9.5px]"
-            }`}
+        {/* Unified Editorial Top-Bar Actions — Pure Typography, Matching Antique Gold & Sandstone */}
+        <div className="flex items-center rounded-full border border-[#d6ab62]/30 bg-[#14100b]/72 p-0.5 backdrop-blur-sm">
+          <button
+            type="button"
+            onClick={() => {
+              khmerAudio.unlock();
+              khmerAudio.playHoverChime(1.12);
+              onOpenAtlas();
+            }}
+            className="whitespace-nowrap rounded-full px-2.5 py-0.5 text-[#e8d5b3] transition-colors hover:bg-[#2a2013]/85 hover:text-[#fff3d6] sm:px-3"
           >
-            {lang === "km" ? "ផែនទី" : "Atlas"}
-          </span>
-        </button>
-
-        {/* Phase 2: Returning Home Repatriation Exhibition */}
-        <button
-          type="button"
-          onClick={() => {
-            khmerAudio.unlock();
-            khmerAudio.playHoverChime(1.16);
-            onOpenRepatriation();
-          }}
-          className="flex items-center gap-1.5 rounded-full border border-[#8de0b2]/35 bg-[#101c15]/75 px-2.5 py-1 text-[#d9f7e6] backdrop-blur-sm transition-colors hover:border-[#8de0b2]/80 hover:bg-[#172b20] sm:px-3"
-        >
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#8de0b2]" />
-          <span
-            className={`whitespace-nowrap ${
-              lang === "km"
-                ? "font-khmer text-[10.5px] sm:text-[11.5px]"
-                : "font-display text-[9px] tracking-[0.16em] uppercase sm:text-[9.5px]"
-            }`}
-          >
-            <span className="sm:hidden">{lang === "km" ? "រតនៈ" : "Returns"}</span>
-            <span className="hidden sm:inline">
-              {lang === "km" ? "រតនសម្បត្តិ" : "Returns"}
+            <span
+              className={
+                lang === "km"
+                  ? "font-khmer text-[10.5px] sm:text-[11px]"
+                  : "font-display text-[9px] tracking-[0.18em] uppercase sm:text-[9.5px]"
+              }
+            >
+              {lang === "km" ? "ផែនទី" : "Atlas"}
             </span>
-          </span>
-        </button>
+          </button>
+          <span className="h-3 w-[1px] bg-[#d6ab62]/25" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => {
+              khmerAudio.unlock();
+              khmerAudio.playHoverChime(1.16);
+              onOpenRepatriation();
+            }}
+            className="whitespace-nowrap rounded-full px-2.5 py-0.5 text-[#e8d5b3] transition-colors hover:bg-[#2a2013]/85 hover:text-[#fff3d6] sm:px-3"
+          >
+            <span
+              className={
+                lang === "km"
+                  ? "font-khmer text-[10.5px] sm:text-[11px]"
+                  : "font-display text-[9px] tracking-[0.18em] uppercase sm:text-[9.5px]"
+              }
+            >
+              <span className="sm:hidden">{lang === "km" ? "រតនៈ" : "Returns"}</span>
+              <span className="hidden sm:inline">
+                {lang === "km" ? "រតនសម្បត្តិ" : "Returns"}
+              </span>
+            </span>
+          </button>
+        </div>
 
         {/* Instant Khmer / English Switcher Pill */}
         <button
