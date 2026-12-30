@@ -146,7 +146,7 @@ export const REALMS: RealmDetail[] = [
     calloutText: "SACRED MOUNT MERU · 162.6 HECTARES",
     summary:
       "Carved from golden sandstone as an earthly mirror of heaven, rising in serene symmetry above its lotus moat.",
-    dioramaImage: "/assets/crystals/angkor-wat-diorama.jpg",
+    dioramaImage: "/assets/temples/angkor-wat.jpg",
     palette: {
       bgCenter: "#2a2218",
       bgEdge: "#0b0907",
@@ -243,7 +243,7 @@ export const REALMS: RealmDetail[] = [
     calloutText: "216 SERENE FACES OF AVALOKITESHVARA",
     summary:
       "A monumental temple mountain at the heart of Angkor Thom, famed for its forest of giant smiling stone faces gazing across the empire.",
-    dioramaImage: "/assets/crystals/bayon-diorama.jpg",
+    dioramaImage: "/assets/temples/bayon.jpg",
     palette: {
       bgCenter: "#1f2720",
       bgEdge: "#090c0a",
