@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { Volume2, VolumeX, Compass } from "lucide-react";
 import { khmerAudio } from "@/lib/audioEngine";
 import { Language, UI_COPY } from "@/lib/i18n";
+import { HeritageTabId } from "@/data/heritagePlatformData";
 
 interface NavigationBarProps {
   sectionIndex: number;
@@ -12,6 +13,7 @@ interface NavigationBarProps {
   lang: Language;
   onToggleLang: () => void;
   onNavigate: (index: number) => void;
+  onOpenHub: (tab: HeritageTabId) => void;
   onToggleSound: () => void;
 }
 
@@ -22,6 +24,7 @@ export default function NavigationBar({
   lang,
   onToggleLang,
   onNavigate,
+  onOpenHub,
   onToggleSound,
 }: NavigationBarProps) {
   const t = UI_COPY[lang];
@@ -78,11 +81,11 @@ export default function NavigationBar({
         </span>
       </button>
 
-      {/* Center Minimal Navigation */}
+      {/* Center Navigation Links on Hero */}
       {isHero && (
         <nav
           aria-label="Primary Navigation"
-          className="pointer-events-auto hidden items-center gap-9 md:flex"
+          className="pointer-events-auto hidden items-center gap-7 lg:flex"
         >
           {heroLinks.map((item) => {
             const isActive = item.index === 0;
@@ -102,7 +105,7 @@ export default function NavigationBar({
                 className={`nav-link-line outline-none transition-colors duration-300 focus:outline-none ${
                   lang === "km"
                     ? "font-khmer text-[12.5px] tracking-normal"
-                    : "text-[10px] tracking-[0.28em] uppercase"
+                    : "text-[10px] tracking-[0.26em] uppercase"
                 } ${
                   isActive
                     ? "text-[#f2e2c4]"
@@ -113,16 +116,67 @@ export default function NavigationBar({
               </button>
             );
           })}
+          <span className="h-3 w-[1px] bg-[#d6ab62]/25" aria-hidden="true" />
+          {(
+            [
+              { tab: "map", km: "ផែនទីចក្រភព", en: "Empire Map" },
+              { tab: "repatriation", km: "រតនសម្បត្តិវិលត្រឡប់", en: "Treasures" },
+              { tab: "quiz", km: "ល្បងប្រាជ្ញាបាក់ឌុប", en: "Quiz & Card" },
+            ] as const
+          ).map((hubLink) => (
+            <button
+              key={hubLink.tab}
+              type="button"
+              onClick={() => {
+                khmerAudio.unlock();
+                khmerAudio.playHoverChime(1.12);
+                onOpenHub(hubLink.tab);
+              }}
+              onMouseEnter={() => khmerAudio.playHoverChime(1.04)}
+              className={`nav-link-line text-[#e5c27b]/85 outline-none transition-colors duration-300 hover:text-[#fff1d4] focus:outline-none ${
+                lang === "km"
+                  ? "font-khmer text-[12.5px] tracking-normal"
+                  : "text-[10px] tracking-[0.24em] uppercase"
+              }`}
+            >
+              {lang === "km" ? hubLink.km : hubLink.en}
+            </button>
+          ))}
         </nav>
       )}
 
-      {/* Right Index Counter, Language Switcher (ខ្មែរ / EN) & Audio Toggle */}
-      <div className="pointer-events-auto flex shrink-0 items-center gap-2.5 sm:gap-5">
+      {/* Right Index Counter, Heritage Hub Pill, Language Switcher & Audio Toggle */}
+      <div className="pointer-events-auto flex shrink-0 items-center gap-2 sm:gap-4">
         {sectionIndex > 0 && !isMonuments && (
-          <span className="whitespace-nowrap font-display text-[10.5px] tracking-[0.2em] text-[#d6ab62]/85 tabular-nums sm:text-[11px] sm:tracking-[0.24em]">
+          <span className="hidden whitespace-nowrap font-display text-[10.5px] tracking-[0.2em] text-[#d6ab62]/85 tabular-nums sm:inline sm:text-[11px] sm:tracking-[0.24em]">
             0{sectionIndex} / 04
           </span>
         )}
+
+        {/* Always-accessible Heritage Hub Portal Pill (fits cleanly on 390px iPhone!) */}
+        <button
+          type="button"
+          onClick={() => {
+            khmerAudio.unlock();
+            khmerAudio.playHoverChime(1.14);
+            onOpenHub("map");
+          }}
+          className="flex items-center gap-1.5 rounded-full border border-[#e6be72]/55 bg-[#241a0e]/85 px-2.5 py-1 text-[#ffefc9] shadow-md backdrop-blur-sm transition-all hover:border-[#ffe19e] hover:bg-[#332413] sm:px-3.5"
+        >
+          <Compass className="h-3.5 w-3.5 shrink-0 text-[#f0c97a]" />
+          <span
+            className={`whitespace-nowrap ${
+              lang === "km"
+                ? "font-khmer text-[11px] sm:text-[11.5px]"
+                : "font-display text-[9.5px] tracking-[0.16em] uppercase"
+            }`}
+          >
+            <span className="sm:hidden">{lang === "km" ? "រុករក" : "Hub"}</span>
+            <span className="hidden sm:inline">
+              {lang === "km" ? "មជ្ឈមណ្ឌលបេតិកភណ្ឌ" : "Heritage Hub"}
+            </span>
+          </span>
+        </button>
 
         {/* Instant Khmer / English Switcher Pill */}
         <button

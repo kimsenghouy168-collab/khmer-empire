@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { HERO_PAINTINGS, HeroPainting } from "@/data/khmerData";
+import { HeritageTabId } from "@/data/heritagePlatformData";
 import { khmerAudio } from "@/lib/audioEngine";
 import { Language, UI_COPY } from "@/lib/i18n";
 
@@ -11,6 +12,7 @@ interface HeroOverlayProps {
   isLoaded: boolean;
   lang: Language;
   onEnterSanctuary: () => void;
+  onOpenHub: (tab: HeritageTabId) => void;
 }
 
 export default function HeroOverlay({
@@ -18,6 +20,7 @@ export default function HeroOverlay({
   isLoaded,
   lang,
   onEnterSanctuary,
+  onOpenHub,
 }: HeroOverlayProps) {
   const t = UI_COPY[lang];
   const frameRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -185,6 +188,12 @@ export default function HeroOverlay({
                 khmerAudio.playHoverChime(0.95 + idx * 0.08);
               }}
               onMouseLeave={() => setHoveredPainting(null)}
+              onClick={() => {
+                if (!visible) return;
+                khmerAudio.unlock();
+                khmerAudio.playHoverChime(1.15);
+                onOpenHub("decoder");
+              }}
               className={`absolute cursor-pointer transition-[filter] duration-500 ${
                 visible && isLoaded ? "pointer-events-auto" : "pointer-events-none"
               } ${getSlotClass(painting)}`}
@@ -310,9 +319,45 @@ export default function HeroOverlay({
             <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-[#d6ab62]/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
           </button>
 
-          <div className="hero-reveal mt-3 flex flex-col items-center opacity-0">
+          {/* 6 Interactive Platform Feature Quick-Launch Strip */}
+          <div
+            className={`hero-reveal mt-3 flex max-w-[94vw] flex-wrap items-center justify-center gap-1.5 opacity-0 sm:gap-2 ${
+              visible && isLoaded ? "pointer-events-auto" : "pointer-events-none"
+            }`}
+          >
+            {(
+              [
+                { id: "map", km: "ផែនទីចក្រភព", en: "Empire Map" },
+                { id: "repatriation", km: "រតនសម្បត្តិវិលត្រឡប់", en: "Returning Home" },
+                { id: "decoder", km: "អតីតកាល↔បច្ចុប្បន្ន", en: "Then vs. Now" },
+                { id: "quiz", km: "ល្បងប្រាជ្ញា & កាត 9:16", en: "Quiz & Card" },
+                { id: "equinox", km: "សមរាត្រី & ទេសចរណ៍", en: "Equinox & Visit" },
+                { id: "historian", km: "សួរប្រវត្តិសាស្ត្រ", en: "Ask Historian" },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                tabIndex={visible ? 0 : -1}
+                onClick={() => {
+                  khmerAudio.unlock();
+                  khmerAudio.playHoverChime(1.12);
+                  onOpenHub(pill.id);
+                }}
+                className={`rounded-full border border-[#d6ab62]/30 bg-[#15100a]/75 px-2.5 py-1 text-[#e6d1ab]/90 backdrop-blur-md transition-all hover:border-[#f0c97a] hover:bg-[#2a1f11]/90 hover:text-[#fff1d4] sm:px-3 ${
+                  lang === "km"
+                    ? "font-khmer text-[10.5px] sm:text-[11px]"
+                    : "font-display text-[9px] tracking-[0.14em] uppercase"
+                }`}
+              >
+                {lang === "km" ? pill.km : pill.en}
+              </button>
+            ))}
+          </div>
+
+          <div className="hero-reveal mt-2.5 flex flex-col items-center opacity-0">
             <span className="h-1.5 w-1.5 rounded-full bg-[#efe0c2] shadow-[0_0_8px_rgba(239,224,194,0.8)]" />
-            <div className="h-6 w-[1px] bg-gradient-to-b from-[#d6ab62]/70 to-[#d6ab62]/15" />
+            <div className="h-5 w-[1px] bg-gradient-to-b from-[#d6ab62]/70 to-[#d6ab62]/15" />
           </div>
         </div>
       </div>

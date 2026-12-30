@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { MONUMENTS, REALMS, RealmDetail } from "@/data/khmerData";
 import { MonumentId } from "@/data/monumentExpeditions";
+import { HeritageTabId } from "@/data/heritagePlatformData";
 import { khmerAudio } from "@/lib/audioEngine";
 import { khmerNarrator } from "@/lib/narratorEngine";
 import { Language, UI_COPY } from "@/lib/i18n";
@@ -15,6 +16,7 @@ import GatewayOverlay from "@/components/GatewayOverlay";
 import MonumentsOverlay from "@/components/MonumentsOverlay";
 import RealmDetailModal from "@/components/RealmDetailModal";
 import MonumentExplorerModal from "@/components/MonumentExplorerModal";
+import HeritageHubModal from "@/components/heritage/HeritageHubModal";
 import AtmosphereOverlay from "@/components/AtmosphereOverlay";
 import NavigationBar from "@/components/NavigationBar";
 import CustomCursor from "@/components/CustomCursor";
@@ -61,6 +63,7 @@ export default function KhmerExperience() {
   const [mandalaProgress, setMandalaProgress] = useState(0);
   const [activeDetail, setActiveDetail] = useState<RealmDetail | null>(null);
   const [explorerMonumentId, setExplorerMonumentId] = useState<MonumentId | null>(null);
+  const [activeHubTab, setActiveHubTab] = useState<HeritageTabId | null>(null);
   const [isCrystalHovered, setIsCrystalHovered] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true); // Audio ON by default — unlocks automatically on first gesture!
   const [audioUnlocked, setAudioUnlocked] = useState(false);
@@ -175,7 +178,7 @@ export default function KhmerExperience() {
    * 4. Once user rests for ~2.6s after the interactive window, particles coalesce smoothly back into solid 3D ("reforming" -> "solid").
    */
   useEffect(() => {
-    if (!isLoaded || activeDetail || explorerMonumentId) return;
+    if (!isLoaded || activeDetail || explorerMonumentId || activeHubTab) return;
     if (sectionIndex !== 0 && sectionIndex !== 4) {
       setSandPhase("solid");
       return;
@@ -212,7 +215,7 @@ export default function KhmerExperience() {
     }
 
     return () => window.clearTimeout(timer);
-  }, [sandPhase, sectionIndex, monumentIndex, isLoaded, activeDetail, explorerMonumentId]);
+  }, [sandPhase, sectionIndex, monumentIndex, isLoaded, activeDetail, explorerMonumentId, activeHubTab]);
 
   const handleToggleSandNow = useCallback(() => {
     khmerAudio.playMorphSlide();
@@ -305,7 +308,7 @@ export default function KhmerExperience() {
     if (!isLoaded) return;
 
     const onWheel = (e: WheelEvent) => {
-      if (activeDetail || explorerMonumentId) return;
+      if (activeDetail || explorerMonumentId || activeHubTab) return;
       e.preventDefault();
       if (isTransitioningRef.current) return;
 
@@ -357,7 +360,7 @@ export default function KhmerExperience() {
     };
 
     const onTouchStart = (e: TouchEvent) => {
-      if (activeDetail || explorerMonumentId) return;
+      if (activeDetail || explorerMonumentId || activeHubTab) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest("button, a, input, [role='button']")) {
         touchStartYRef.current = null;
@@ -369,7 +372,7 @@ export default function KhmerExperience() {
     };
 
     const onTouchEnd = (e: TouchEvent) => {
-      if (activeDetail || explorerMonumentId || touchStartYRef.current === null || touchStartXRef.current === null) return;
+      if (activeDetail || explorerMonumentId || activeHubTab || touchStartYRef.current === null || touchStartXRef.current === null) return;
       const dy = touchStartYRef.current - e.changedTouches[0].clientY;
       const dx = touchStartXRef.current - e.changedTouches[0].clientX;
       touchStartYRef.current = null;
@@ -392,7 +395,7 @@ export default function KhmerExperience() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (activeDetail || explorerMonumentId) return;
+      if (activeDetail || explorerMonumentId || activeHubTab) return;
       if (e.key === "ArrowDown" || e.key === "PageDown") {
         e.preventDefault();
         if (sectionIndex === 3) {
@@ -429,6 +432,7 @@ export default function KhmerExperience() {
     monumentIndex,
     activeDetail,
     explorerMonumentId,
+    activeHubTab,
     navigateToSection,
     handleSelectMonument,
     playMandalaCircularVoyage,
@@ -475,7 +479,7 @@ export default function KhmerExperience() {
   };
 
   const isFramed = sectionIndex > 0;
-  const isModalOpen = Boolean(activeDetail) || Boolean(explorerMonumentId);
+  const isModalOpen = Boolean(activeDetail) || Boolean(explorerMonumentId) || Boolean(activeHubTab);
   const showSandCue = isLoaded && !isModalOpen && (sectionIndex === 0 || sectionIndex === 4);
   const sandCopy = UI_COPY[lang].sandCue;
 
@@ -544,6 +548,7 @@ export default function KhmerExperience() {
           lang={lang}
           onToggleLang={handleToggleLang}
           onNavigate={navigateToSection}
+          onOpenHub={(tab) => setActiveHubTab(tab)}
           onToggleSound={handleToggleSound}
         />
 
@@ -552,6 +557,7 @@ export default function KhmerExperience() {
           isLoaded={isLoaded}
           lang={lang}
           onEnterSanctuary={() => navigateToSection(1)}
+          onOpenHub={(tab) => setActiveHubTab(tab)}
         />
 
         <RealmOverlay
@@ -654,6 +660,20 @@ export default function KhmerExperience() {
           if (idx >= 0) setMonumentIndex(idx);
         }}
         onClose={() => setExplorerMonumentId(null)}
+      />
+
+      <HeritageHubModal
+        activeTab={activeHubTab}
+        lang={lang}
+        onSelectTab={(tab) => setActiveHubTab(tab)}
+        onToggleLang={handleToggleLang}
+        onOpen3DMonument={(id) => {
+          setActiveHubTab(null);
+          setExplorerMonumentId(id);
+          const idx = MONUMENTS.findIndex((m) => m.id === id);
+          if (idx >= 0) setMonumentIndex(idx);
+        }}
+        onClose={() => setActiveHubTab(null)}
       />
     </main>
   );
