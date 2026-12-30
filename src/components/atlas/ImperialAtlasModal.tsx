@@ -83,6 +83,7 @@ export default function ImperialAtlasModal({
   const [selectedSiteId, setSelectedSiteId] = useState<string>("angkor-wat");
   const [basemapMode, setBasemapMode] = useState<"antique" | "satellite">("antique");
   const [showHighways, setShowHighways] = useState(true);
+  const [focusedHighwayId, setFocusedHighwayId] = useState<string | null>(null);
   const [currentZoom, setCurrentZoom] = useState(6.2);
   const [drawerOpen, setDrawerOpen] = useState(true);
 
@@ -142,6 +143,7 @@ export default function ImperialAtlasModal({
   const flyToGreaterAngkor = useCallback(() => {
     const map = mapRef.current;
     if (!map) return;
+    setFocusedHighwayId(null);
     map.flyTo({
       center: [103.93, 13.48],
       zoom: 10.8,
@@ -151,6 +153,62 @@ export default function ImperialAtlasModal({
       essential: true,
     });
   }, []);
+
+  const flyToHighway = useCallback((hwId: string | null) => {
+    const map = mapRef.current;
+    if (!map) return;
+    setFocusedHighwayId(hwId);
+    if (!hwId) {
+      map.flyTo({
+        center: [104.1, 14.02],
+        zoom: 6.75,
+        pitch: 24,
+        bearing: 0,
+        duration: 1200,
+        essential: true,
+      });
+      return;
+    }
+    const hw = ATLAS_HIGHWAYS.find((h) => h.id === hwId);
+    if (!hw) return;
+    const mid = hw.coordinates[Math.floor(hw.coordinates.length / 2)];
+    map.flyTo({
+      center: mid,
+      zoom: 7.45,
+      pitch: 30,
+      bearing: 0,
+      duration: 1250,
+      essential: true,
+    });
+  }, []);
+
+  const handleToggleHighways = useCallback(() => {
+    khmerAudio.playHoverChime(1.1);
+    setShowHighways((prev) => {
+      const next = !prev;
+      if (next) {
+        // If user is on 802 CE (before highways existed), jump smoothly to 1181 CE peak network
+        if (ATLAS_ERAS[eraIndex].activeHighwayIds.length === 0) {
+          setEraIndex(4);
+        }
+        // Frame the Royal Highway corridor so the roads are immediately visible!
+        const map = mapRef.current;
+        if (map && map.getZoom() > 8.4) {
+          map.flyTo({
+            center: [104.1, 14.02],
+            zoom: 6.75,
+            pitch: 24,
+            bearing: 0,
+            duration: 1250,
+            essential: true,
+          });
+        }
+      } else {
+        setFocusedHighwayId(null);
+      }
+      return next;
+    });
+  }, [eraIndex]);
 
   // Initialize MapLibre GL WebGL Map once modal opens
   useEffect(() => {
@@ -288,14 +346,14 @@ export default function ImperialAtlasModal({
         },
       });
 
-      // Ancient Royal Highways GeoJSON Source
+      // Ancient Royal Highways GeoJSON Source + Dharmasala Rest House Nodes
       map.addSource("royal-highways", {
         type: "geojson",
         data: {
           type: "FeatureCollection",
           features: ATLAS_HIGHWAYS.map((hw) => ({
             type: "Feature",
-            properties: { id: hw.id },
+            properties: { id: hw.id, focused: false },
             geometry: {
               type: "LineString",
               coordinates: smoothLine(hw.coordinates),
@@ -304,15 +362,24 @@ export default function ImperialAtlasModal({
         },
       });
 
+      map.addSource("royal-resthouses", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+
       map.addLayer({
         id: "highways-glow",
         type: "line",
         source: "royal-highways",
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
         paint: {
-          "line-color": "#e6be72",
-          "line-width": 4,
-          "line-blur": 3,
-          "line-opacity": 0.28,
+          "line-color": "#ff9e3d",
+          "line-width": ["case", ["boolean", ["get", "focused"], false], 14, 9],
+          "line-blur": 6,
+          "line-opacity": ["case", ["boolean", ["get", "focused"], false], 0.72, 0.42],
         },
       });
 
@@ -320,11 +387,27 @@ export default function ImperialAtlasModal({
         id: "highways-line",
         type: "line",
         source: "royal-highways",
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
         paint: {
-          "line-color": "#f7dda1",
-          "line-width": 1.5,
-          "line-opacity": 0.9,
-          "line-dasharray": [3, 3],
+          "line-color": ["case", ["boolean", ["get", "focused"], false], "#fff0c2", "#ffbe5c"],
+          "line-width": ["case", ["boolean", ["get", "focused"], false], 4, 2.8],
+          "line-opacity": 0.96,
+        },
+      });
+
+      map.addLayer({
+        id: "resthouses-dots",
+        type: "circle",
+        source: "royal-resthouses",
+        paint: {
+          "circle-radius": 3.5,
+          "circle-color": "#fff2cc",
+          "circle-stroke-color": "#b85d19",
+          "circle-stroke-width": 1.6,
+          "circle-opacity": 0.95,
         },
       });
 
@@ -388,13 +471,18 @@ export default function ImperialAtlasModal({
     }
 
     const hwSrc = map.getSource("royal-highways") as maplibregl.GeoJSONSource | undefined;
+    const rhSrc = map.getSource("royal-resthouses") as maplibregl.GeoJSONSource | undefined;
+    const activeHw = new Set(era.activeHighwayIds);
+    const visibleHighways = showHighways
+      ? ATLAS_HIGHWAYS.filter((hw) => activeHw.has(hw.id))
+      : [];
+
     if (hwSrc) {
-      const activeHw = new Set(era.activeHighwayIds);
       hwSrc.setData({
         type: "FeatureCollection",
-        features: ATLAS_HIGHWAYS.filter((hw) => showHighways && activeHw.has(hw.id)).map((hw) => ({
+        features: visibleHighways.map((hw) => ({
           type: "Feature",
-          properties: { id: hw.id },
+          properties: { id: hw.id, focused: focusedHighwayId === hw.id },
           geometry: {
             type: "LineString",
             coordinates: smoothLine(hw.coordinates),
@@ -402,7 +490,23 @@ export default function ImperialAtlasModal({
         })),
       });
     }
-  }, [era, showHighways, mapReady]);
+
+    if (rhSrc) {
+      // Plot representative Dharmasala stone rest-house stops evenly along active royal highways
+      const rhFeatures: GeoJSON.Feature<GeoJSON.Point>[] = [];
+      visibleHighways.forEach((hw) => {
+        const pts = smoothLine(hw.coordinates);
+        for (let i = 1; i < pts.length - 1; i += 2) {
+          rhFeatures.push({
+            type: "Feature",
+            properties: { highwayId: hw.id },
+            geometry: { type: "Point", coordinates: pts[i] },
+          });
+        }
+      });
+      rhSrc.setData({ type: "FeatureCollection", features: rhFeatures });
+    }
+  }, [era, showHighways, focusedHighwayId, mapReady]);
 
   // Switch between Antique Dark Relief Cartography & Real Satellite Imagery
   useEffect(() => {
@@ -621,20 +725,22 @@ export default function ImperialAtlasModal({
 
             <button
               type="button"
-              onClick={() => {
-                khmerAudio.playHoverChime(1.1);
-                setShowHighways((v) => !v);
-              }}
+              onClick={handleToggleHighways}
               className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] transition-all ${
                 showHighways
-                  ? "bg-[#2e2111] text-[#fff1d4]"
-                  : "text-[#cbb89a]/60 hover:text-[#fff1d4]"
+                  ? "border border-[#ffae42]/55 bg-[#36220e] text-[#ffebc2]"
+                  : "border border-transparent text-[#cbb89a]/60 hover:text-[#fff1d4]"
               }`}
             >
-              <Route className="h-3.5 w-3.5 shrink-0 text-[#e6be72]" />
+              <Route className={`h-3.5 w-3.5 shrink-0 ${showHighways ? "text-[#ffbe5c]" : "text-[#e6be72]/60"}`} />
               <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-wider uppercase"}>
                 {isKm ? "ផ្លូវរាជ្យ" : "Roads"}
               </span>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  showHighways ? "bg-[#ffbe5c] shadow-[0_0_8px_#ffbe5c]" : "bg-[#8d795b]/40"
+                }`}
+              />
             </button>
 
             <span className="h-4 w-[1px] bg-[#d6ab62]/20" />
@@ -701,9 +807,38 @@ export default function ImperialAtlasModal({
           </div>
         </div>
 
+        {/* FLOATING ROYAL HIGHWAYS ROUTE SELECTOR (Visible on Desktop when Roads ON & active in era) */}
+        {showHighways && era.activeHighwayIds.length > 0 && (
+          <div className="pointer-events-auto absolute left-20 top-[76px] z-20 hidden flex-wrap items-center gap-1.5 md:flex">
+            {ATLAS_HIGHWAYS.filter((hw) => era.activeHighwayIds.includes(hw.id)).map((hw) => {
+              const active = focusedHighwayId === hw.id;
+              return (
+                <button
+                  key={hw.id}
+                  type="button"
+                  onClick={() => {
+                    khmerAudio.playHoverChime(1.14);
+                    flyToHighway(active ? null : hw.id);
+                  }}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10.5px] backdrop-blur-md transition-all ${
+                    active
+                      ? "border-[#ffbe5c] bg-[#36220e]/95 text-[#fff2d4] shadow-[0_0_16px_rgba(255,174,66,0.3)]"
+                      : "border-[#ffbe5c]/30 bg-[#120d08]/85 text-[#e6cfb0] hover:border-[#ffbe5c]/70 hover:text-white"
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#ffbe5c]" />
+                  <span className={isKm ? "font-khmer" : ""}>
+                    {hw.name[lang].split(" (")[0]} · {hw.lengthKm} {isKm ? "គ.ម" : "km"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* MOBILE FLOATING QUICK MAP CONTROLS + ERA SCRUBBER */}
         <div className="pointer-events-auto absolute inset-x-3 top-[64px] z-20 flex flex-col gap-2 md:hidden">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setBasemapMode((m) => (m === "antique" ? "satellite" : "antique"))}
@@ -711,6 +846,19 @@ export default function ImperialAtlasModal({
             >
               <span className={isKm ? "font-khmer" : "font-display uppercase"}>
                 {basemapMode === "satellite" ? (isKm ? "ផ្កាយរណប" : "Satellite") : isKm ? "ផែនទី" : "Atlas"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleHighways}
+              className={`rounded-full border px-3 py-1 text-[10.5px] backdrop-blur-md ${
+                showHighways
+                  ? "border-[#ffbe5c]/70 bg-[#36220e]/90 text-[#fff0cf]"
+                  : "border-[#d6ab62]/25 bg-[#0f0c08]/88 text-[#bfa886]/70"
+              }`}
+            >
+              <span className={isKm ? "font-khmer" : "font-display uppercase"}>
+                {isKm ? "ផ្លូវរាជ្យ" : "Roads"}
               </span>
             </button>
             <button
