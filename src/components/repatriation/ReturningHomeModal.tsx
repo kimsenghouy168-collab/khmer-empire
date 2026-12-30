@@ -90,6 +90,37 @@ function buildSphericalArc(
   return pts;
 }
 
+/**
+ * Split a spherical coordinate sequence cleanly at the ±180° International Date Line (antimeridian)
+ * into a GeoJSON MultiLineString so neither 3D Globe nor Flat Mercator ever draws a 359° wrap-around glitch!
+ */
+function splitArcAtAntimeridian(pts: [number, number][]): [number, number][][] {
+  const segments: [number, number][][] = [];
+  let cur: [number, number][] = [pts[0]];
+
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    const diff = curr[0] - prev[0];
+
+    if (Math.abs(diff) > 180) {
+      // Compute exact latitude where the great circle crosses ±180°
+      const wrappedCurrLng = diff > 180 ? curr[0] - 360 : curr[0] + 360;
+      const borderLng = diff > 180 ? -180 : 180;
+      const frac = (borderLng - prev[0]) / (wrappedCurrLng - prev[0]);
+      const crossLat = prev[1] + (curr[1] - prev[1]) * Math.max(0, Math.min(1, frac));
+
+      cur.push([borderLng, crossLat]);
+      segments.push(cur);
+      cur = [[-borderLng, crossLat], curr];
+    } else {
+      cur.push(curr);
+    }
+  }
+  if (cur.length >= 2) segments.push(cur);
+  return segments;
+}
+
 /** Check if a [lng, lat] point is on the camera-facing front hemisphere when in 3D globe mode */
 function isPointFrontFacing(
   pt: [number, number],
@@ -107,27 +138,34 @@ function isPointFrontFacing(
   const dot =
     Math.sin(pLat) * Math.sin(cLat) +
     Math.cos(pLat) * Math.cos(cLat) * Math.cos(pLon - cLon);
-  return dot > -0.14;
+  return dot > 0.02;
 }
 
-/** Sample an interpolated [lng, lat] along an arc array for t in [0, 1] */
+/** Sample an interpolated [lng, lat] along an arc array for t in [0, 1] using shortest antimeridian-safe angle */
 function sampleArc(pts: [number, number][], t: number): [number, number] {
   const clamped = Math.max(0, Math.min(1, t));
   const scaled = clamped * (pts.length - 1);
   const idx = Math.floor(scaled);
   const next = Math.min(pts.length - 1, idx + 1);
   const f = scaled - idx;
-  return [
-    pts[idx][0] + (pts[next][0] - pts[idx][0]) * f,
-    pts[idx][1] + (pts[next][1] - pts[idx][1]) * f,
-  ];
+
+  let dLng = pts[next][0] - pts[idx][0];
+  if (dLng > 180) dLng -= 360;
+  if (dLng < -180) dLng += 360;
+
+  let lng = pts[idx][0] + dLng * f;
+  if (lng > 180) lng -= 360;
+  if (lng < -180) lng += 360;
+
+  const lat = pts[idx][1] + (pts[next][1] - pts[idx][1]) * f;
+  return [lng, lat];
 }
 
 // Precompute spherical great-circle paths once for all 6 exhibits (0 per-frame trig!)
 const PRECOMPUTED_ARCS: Record<string, [number, number][]> = Object.fromEntries(
   REPATRIATION_EXHIBITS.map((ex) => [
     ex.id,
-    buildSphericalArc(ex.abroadCoords, PHNOM_PENH_MUSEUM_COORDS, 76),
+    buildSphericalArc(ex.abroadCoords, PHNOM_PENH_MUSEUM_COORDS, 84),
   ])
 );
 
@@ -141,11 +179,11 @@ function buildArcGeoJSON(activeId: string): {
   const tetherFeatures: GeoJSON.Feature[] = [];
 
   for (const ex of REPATRIATION_EXHIBITS) {
-    const coords = PRECOMPUTED_ARCS[ex.id];
+    const multiCoords = splitArcAtAntimeridian(PRECOMPUTED_ARCS[ex.id]);
     const feat: GeoJSON.Feature = {
       type: "Feature",
       properties: { id: ex.id },
-      geometry: { type: "LineString", coordinates: coords },
+      geometry: { type: "MultiLineString", coordinates: multiCoords },
     };
     if (ex.id === activeId) {
       activeFeatures.push(feat);
@@ -620,8 +658,8 @@ export default function ReturningHomeModal({
           // 2. Active Homecoming Illuminated Trail + Radiant Golden Comet Orb
           const activeArc = PRECOMPUTED_ARCS[st.selected.id];
           const p = st.progress;
-          const trailSpan = 0.24;
-          const trailSteps = 22;
+          const trailSpan = 0.22;
+          const trailSteps = 26;
 
           ctx.lineCap = "round";
           for (let i = 0; i < trailSteps; i++) {
@@ -632,6 +670,8 @@ export default function ReturningHomeModal({
             if (t1 <= 0.001) continue;
             const c0 = sampleArc(activeArc, t0);
             const c1 = sampleArc(activeArc, t1);
+            // Skip any antimeridian wrap discontinuity on flat Mercator projection
+            if (!isGlobe && Math.abs(c1[0] - c0[0]) > 90) continue;
             if (
               !isPointFrontFacing(c0, center.lng, center.lat, isGlobe) ||
               !isPointFrontFacing(c1, center.lng, center.lat, isGlobe)
@@ -640,7 +680,7 @@ export default function ReturningHomeModal({
             }
             const s0 = map.project(c0);
             const s1 = map.project(c1);
-            if (Math.hypot(s1.x - s0.x, s1.y - s0.y) > 220) continue;
+            if (Math.hypot(s1.x - s0.x, s1.y - s0.y) > 120) continue;
 
             ctx.strokeStyle = `rgba(255, 238, 190, ${(f1 * f1 * 0.92).toFixed(3)})`;
             ctx.lineWidth = 1.6 + f1 * 3.4;
@@ -777,9 +817,12 @@ export default function ReturningHomeModal({
           padding: 2px 9px;
           border-radius: 999px;
           pointer-events: none;
-          opacity: 0.72;
+          opacity: 0;
           box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
           transition: opacity 0.2s ease, border-color 0.2s ease;
+        }
+        .repat-city-pin:hover {
+          z-index: 40 !important;
         }
         .repat-city-pin:hover .repat-city-label,
         .repat-city-pin[data-active="true"] .repat-city-label {
@@ -987,7 +1030,7 @@ export default function ReturningHomeModal({
                   setFlightProgress(val);
                 }}
                 aria-label="Scrub artifact homecoming flight progress"
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-[#2c2114] accent-[#f0c97a]"
+                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-[#2c2114] accent-[#f0c97a] outline-none focus:outline-none"
               />
               <div className="flex items-center justify-between text-[10px] text-[#bfa886]/80">
                 <span className={isKm ? "font-khmer" : ""}>

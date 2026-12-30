@@ -903,7 +903,7 @@ export default function ChronicleQuizModal({
                   maxLength={24}
                   value={visitorName}
                   onChange={(e) => setVisitorName(e.target.value)}
-                  placeholder={isKm ? "ឧទាហរណ៍៖ ហ៊ួយ គឹមសេង" : "e.g., Houy Kimseng"}
+                  placeholder={isKm ? "ឧទាហរណ៍៖ ដារ៉ា វិសាល" : "e.g., Dara Visal"}
                   className={`mt-2 w-full border border-[#d6ab62]/35 bg-[#090705] px-4 py-3 text-[#faf0dc] placeholder-[#7d6c56] outline-none transition-colors focus:border-[#f0c97a] ${
                     isKm ? "font-khmer text-[15px]" : "text-[14.5px]"
                   }`}
