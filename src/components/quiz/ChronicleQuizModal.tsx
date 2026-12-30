@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { X, ChevronRight } from "lucide-react";
 import {
   CHRONICLE_QUESTIONS,
+  ChronicleQuestion,
+  QUIZ_PASS_SCORE,
+  QUIZ_QUESTIONS_PER_ROUND,
   ROYAL_SEAL_PROFILES,
   RoyalSealProfile,
 } from "@/data/chronicleQuizData";
@@ -17,19 +20,74 @@ interface ChronicleQuizModalProps {
   onClose: () => void;
 }
 
+interface ShuffledRoundQuestion {
+  id: number;
+  chapter: ChronicleQuestion["chapter"];
+  question: ChronicleQuestion["question"];
+  options: ChronicleQuestion["options"];
+  correctIndex: number;
+  explanation: ChronicleQuestion["explanation"];
+  examNote: ChronicleQuestion["examNote"];
+}
+
+/** Fisher-Yates shuffle */
+function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/**
+ * Draw 10 fresh randomized questions from the 24-question bank (prioritizing unseen IDs from previous round),
+ * and randomize each question's 4 answer choices so every play feels genuinely fresh!
+ */
+function buildRandomRound(previousIds: Set<number>): ShuffledRoundQuestion[] {
+  const unseen = shuffleArray(CHRONICLE_QUESTIONS.filter((q) => !previousIds.has(q.id)));
+  const seen = shuffleArray(CHRONICLE_QUESTIONS.filter((q) => previousIds.has(q.id)));
+  const picked = [...unseen, ...seen].slice(0, QUIZ_QUESTIONS_PER_ROUND);
+
+  return shuffleArray(picked).map((q) => {
+    const indexedOpts = q.options.map((opt, idx) => ({
+      opt,
+      isCorrect: idx === q.correctIndex,
+    }));
+    const shuffledOpts = shuffleArray(indexedOpts);
+    return {
+      id: q.id,
+      chapter: q.chapter,
+      question: q.question,
+      options: shuffledOpts.map((o) => o.opt),
+      correctIndex: shuffledOpts.findIndex((o) => o.isCorrect),
+      explanation: q.explanation,
+      examNote: q.examNote,
+    };
+  });
+}
+
 export default function ChronicleQuizModal({
   open,
   lang,
   onToggleLang,
   onClose,
 }: ChronicleQuizModalProps) {
+  const lastRoundIdsRef = useRef<Set<number>>(new Set());
+
+  const [roundNumber, setRoundNumber] = useState(1);
+  const [roundQuestions, setRoundQuestions] = useState<ShuffledRoundQuestion[]>(() =>
+    buildRandomRound(new Set())
+  );
   const [mode, setMode] = useState<"quiz" | "seal">("quiz");
   const [qIndex, setQIndex] = useState(0);
   const [chosenOpt, setChosenOpt] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [quizCompleted, setQuizCompleted] = useState(false);
+  const [hasPassed, setHasPassed] = useState(false);
+  const [bestPassedScore, setBestPassedScore] = useState(0);
 
-  // Collectible 9:16 Heritage Seal Card state
+  // Collectible 9:16 Heritage Seal Card state (unlocked upon passing >= 7/10!)
   const [visitorName, setVisitorName] = useState("");
   const [sealIdx, setSealIdx] = useState(0);
   const [statusMsg, setStatusMsg] = useState("");
@@ -37,20 +95,36 @@ export default function ChronicleQuizModal({
   const photoCacheRef = useRef<Record<string, HTMLImageElement>>({});
 
   const isKm = lang === "km";
-  const currentQ = CHRONICLE_QUESTIONS[qIndex];
+  const currentQ = roundQuestions[qIndex] ?? roundQuestions[0];
   const activeSeal: RoyalSealProfile = ROYAL_SEAL_PROFILES[sealIdx] ?? ROYAL_SEAL_PROFILES[0];
 
+  const startFreshRandomRound = useCallback((bumpRound = true) => {
+    const nextRound = buildRandomRound(lastRoundIdsRef.current);
+    lastRoundIdsRef.current = new Set(nextRound.map((q) => q.id));
+    setRoundQuestions(nextRound);
+    setQIndex(0);
+    setChosenOpt(null);
+    setScore(0);
+    setQuizCompleted(false);
+    setMode("quiz");
+    if (bumpRound) setRoundNumber((r) => r + 1);
+  }, []);
+
+  // Draw a brand-new random 10-question round every time the modal opens fresh (if not currently viewing an unlocked card)
   useEffect(() => {
     if (!open) return;
+    if (!hasPassed && !quizCompleted && qIndex === 0 && chosenOpt === null) {
+      startFreshRandomRound(false);
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, hasPassed, quizCompleted, qIndex, chosenOpt, startFreshRandomRound, onClose]);
 
   const handleSelectOption = (idx: number) => {
-    if (chosenOpt !== null) return;
+    if (chosenOpt !== null || !currentQ) return;
     setChosenOpt(idx);
     if (idx === currentQ.correctIndex) {
       setScore((s) => s + 1);
@@ -61,37 +135,33 @@ export default function ChronicleQuizModal({
   };
 
   const handleNextQuestion = () => {
-    if (qIndex + 1 < CHRONICLE_QUESTIONS.length) {
+    if (qIndex + 1 < roundQuestions.length) {
       khmerAudio.playHoverChime(1.06);
       setQIndex((i) => i + 1);
       setChosenOpt(null);
     } else {
+      const passedNow = score >= QUIZ_PASS_SCORE;
       setQuizCompleted(true);
-      // Map final score to a distinguished Angkorian Royal Seal
-      if (score >= 7) setSealIdx(0); // Temple Astronomer
-      else if (score >= 5) setSealIdx(1); // Hydraulic Engineer
-      else if (score >= 3) setSealIdx(2); // Royal Sculptor
-      else setSealIdx(3); // Architect of Koh Ker
-      khmerAudio.playMandalaPortal();
+      if (passedNow) {
+        setHasPassed(true);
+        setBestPassedScore((prev) => Math.max(prev, score));
+        // Map passed score to prestigious Royal Seal tier
+        if (score === 10) setSealIdx(0); // Royal Temple Astronomer
+        else if (score === 9) setSealIdx(1); // Master Hydraulic Engineer
+        else if (score === 8) setSealIdx(2); // Royal Master Sculptor
+        else setSealIdx(3); // Architect of Koh Ker (7/10)
+        khmerAudio.playMandalaPortal();
+      } else {
+        khmerAudio.playHoverChime(0.88);
+      }
     }
   };
 
-  const handleRestartQuiz = () => {
-    khmerAudio.playHoverChime(1.0);
-    setQIndex(0);
-    setChosenOpt(null);
-    setScore(0);
-    setQuizCompleted(false);
-    setMode("quiz");
-  };
-
   /**
-   * Render Collectible Fine-Art 1080x1920 9:16 Heritage Seal Card
-   * Composites our verified 2K real archival temple photography into the upper frame
-   * with museum-grade antique gold hairlines, lotus mandala engraving, and Khmer/Latin serif typography.
+   * Render Collectible Fine-Art 1080x1920 9:16 Heritage Seal Card (Earned Upon Passing >= 7/10!)
    */
   useEffect(() => {
-    if (!open || mode !== "seal") return;
+    if (!open || mode !== "seal" || !hasPassed) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -110,7 +180,7 @@ export default function ChronicleQuizModal({
       ctx.fillStyle = "#0b0907";
       ctx.fillRect(0, 0, W, H);
 
-      // 2. Real 2K Temple Photograph in Upper Editorial Field (crisp, warm museum tonal grade)
+      // 2. Real 2K Temple Photograph in Upper Editorial Field
       if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
         const photoH = 1020;
         const imgAspect = bgImg.naturalWidth / bgImg.naturalHeight;
@@ -131,7 +201,6 @@ export default function ChronicleQuizModal({
         ctx.drawImage(bgImg, sx, sy, sw, sh, 0, 0, W, photoH);
         ctx.restore();
 
-        // Seamless vertical fade into obsidian museum paper
         const fade = ctx.createLinearGradient(0, 0, 0, photoH + 40);
         fade.addColorStop(0, "rgba(11, 9, 7, 0.72)");
         fade.addColorStop(0.28, "rgba(11, 9, 7, 0.14)");
@@ -167,11 +236,10 @@ export default function ChronicleQuizModal({
       ctx.font = '500 34px "Noto Serif Khmer", serif';
       ctx.fillText("ចក្រភពខ្មែរ · ត្រាបេតិកភណ្ឌអង្គរ", W / 2, 206);
 
-      // 6. Precision Engraved Angkor Lotus Emblem Centered at Horizon (y = 890)
+      // 6. Precision Engraved Angkor Lotus Medallion at Horizon (y = 885)
       ctx.save();
       ctx.translate(W / 2, 885);
 
-      // Obsidian medallion plate behind emblem
       ctx.beginPath();
       ctx.arc(0, 0, 128, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(11, 9, 7, 0.92)";
@@ -186,7 +254,6 @@ export default function ChronicleQuizModal({
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      // 12 fine lotus petals
       for (let i = 0; i < 12; i++) {
         ctx.save();
         ctx.rotate((i * Math.PI * 2) / 12);
@@ -200,7 +267,6 @@ export default function ChronicleQuizModal({
         ctx.restore();
       }
 
-      // Inner 8-pointed royal lotus star
       ctx.beginPath();
       for (let i = 0; i < 16; i++) {
         const ang = (i * Math.PI) / 8 - Math.PI / 2;
@@ -223,10 +289,10 @@ export default function ChronicleQuizModal({
       ctx.fill();
       ctx.restore();
 
-      // 7. Editorial Typography Block (Lower Obsidian Field)
+      // 7. Editorial Typography Block
       ctx.fillStyle = "#d6ab62";
       ctx.font = '500 22px "Cinzel", Georgia, serif';
-      ctx.fillText(activeSeal.catalogCode, W / 2, 1085);
+      ctx.fillText(`PASSED · ${activeSeal.catalogCode}`, W / 2, 1085);
 
       const displayName =
         visitorName.trim() || (isKm ? "អ្នកស្នងមរតកអង្គរ" : "HEIR OF ANGKOR");
@@ -234,7 +300,6 @@ export default function ChronicleQuizModal({
       ctx.font = '600 64px "Noto Serif Khmer", "Cinzel", serif';
       ctx.fillText(displayName, W / 2, 1185);
 
-      // Subtle hairline divider
       const lineGrad = ctx.createLinearGradient(230, 1234, W - 230, 1234);
       lineGrad.addColorStop(0, "rgba(214,171,98,0)");
       lineGrad.addColorStop(0.5, "rgba(214,171,98,0.75)");
@@ -254,18 +319,17 @@ export default function ChronicleQuizModal({
       ctx.font = '400 28px "Noto Serif Khmer", "Cormorant Garamond", serif';
       ctx.fillText(`« ${activeSeal.motto[lang]} »`, W / 2, 1392);
 
-      // Subtle bordered museum record strip (score or honorific)
-      ctx.strokeStyle = "rgba(214, 171, 98, 0.42)";
+      // Earned Passed Score Record Plate
+      ctx.strokeStyle = "rgba(214, 171, 98, 0.5)";
       ctx.lineWidth = 1.6;
-      ctx.strokeRect(210, 1468, W - 420, 92);
+      ctx.strokeRect(180, 1468, W - 360, 92);
 
-      ctx.fillStyle = "#f3dfba";
+      ctx.fillStyle = "#fff1cf";
       ctx.font = '500 26px "Noto Serif Khmer", "Cinzel", serif';
-      const recordLine = quizCompleted
-        ? isKm
-          ? `ពិន្ទុប្រវត្តិសាស្ត្រអង្គរ · ${score} / ${CHRONICLE_QUESTIONS.length} · ${activeSeal.khmerHonorific}`
-          : `CHRONICLE SCORE · ${score} / ${CHRONICLE_QUESTIONS.length} · ${activeSeal.khmerHonorific}`
-        : `${activeSeal.eraLine[lang]}`;
+      const earnedScore = Math.max(score, bestPassedScore);
+      const recordLine = isKm
+        ? `ប្រឡងជាប់ · ពិន្ទុ ${earnedScore} / ${QUIZ_QUESTIONS_PER_ROUND} · ${activeSeal.khmerHonorific}`
+        : `CERTIFIED PASS · ${earnedScore} / ${QUIZ_QUESTIONS_PER_ROUND} · ${activeSeal.khmerHonorific}`;
       ctx.fillText(recordLine, W / 2, 1524);
 
       ctx.fillStyle = "#a99476";
@@ -305,20 +369,20 @@ export default function ChronicleQuizModal({
     return () => {
       cancelled = true;
     };
-  }, [open, mode, visitorName, activeSeal, lang, isKm, score, quizCompleted]);
+  }, [open, mode, hasPassed, visitorName, activeSeal, lang, isKm, score, bestPassedScore]);
 
   const handleDownloadCard = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     khmerAudio.playHoverChime(1.18);
     const link = document.createElement("a");
-    link.download = `khmer-empire-seal-${activeSeal.id}.png`;
+    link.download = `khmer-empire-seal-${Math.max(score, bestPassedScore)}-of-10.png`;
     link.href = canvas.toDataURL("image/png");
     link.click();
     setStatusMsg(
       isKm
-        ? "បានទាញយកត្រា 9:16 HD រួចរាល់ — អាចចែករំលែកលើ Facebook Story · TikTok · Telegram"
-        : "1080×1920 Heritage Seal downloaded — ready for Stories, TikTok & Telegram."
+        ? "បានទាញយកត្រា 9:16 HD រួចរាល់ — ផុសចែករំលែកលើ Facebook Story · TikTok · Telegram"
+        : "1080×1920 Heritage Seal downloaded — ready to post to Stories, TikTok & Telegram."
     );
     window.setTimeout(() => setStatusMsg(""), 4500);
   };
@@ -326,6 +390,7 @@ export default function ChronicleQuizModal({
   const handleShareCard = async () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const earned = Math.max(score, bestPassedScore);
     try {
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob((b) => resolve(b), "image/png")
@@ -334,10 +399,10 @@ export default function ChronicleQuizModal({
         const file = new File([blob], "khmer-empire-seal.png", { type: "image/png" });
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: isKm ? "ត្រាបេតិកភណ្ឌចក្រភពខ្មែរ" : "Khmer Empire Heritage Seal",
+            title: isKm ? "ខ្ញុំប្រឡងជាប់ប្រវត្តិសាស្ត្រចក្រភពខ្មែរ!" : "I Passed the Khmer Empire Chronicle!",
             text: isKm
-              ? `ខ្ញុំទទួលបានគោរមងារ «${activeSeal.title.km}» នៅលើសារមន្ទីរឌីជីថល 3D ចក្រភពខ្មែរ · https://khmerempire.vercel.app`
-              : `I earned "${activeSeal.title.en}" at the 3D Khmer Empire Digital Museum · https://khmerempire.vercel.app`,
+              ? `ខ្ញុំឆ្លើយត្រូវ ${earned}/១០ និងទទួលបានត្រា «${activeSeal.title.km}» នៅលើសារមន្ទីរ 3D ចក្រភពខ្មែរ · https://khmerempire.vercel.app`
+              : `I scored ${earned}/10 and unlocked "${activeSeal.title.en}" on the 3D Khmer Empire Digital Museum · https://khmerempire.vercel.app`,
             files: [file],
           });
           return;
@@ -351,12 +416,14 @@ export default function ChronicleQuizModal({
 
   if (!open) return null;
 
+  const passedThisRound = score >= QUIZ_PASS_SCORE;
+
   return (
     <div
       className="fixed inset-0 z-50 flex flex-col bg-[#080706]"
       role="dialog"
       aria-modal="true"
-      aria-label="Khmer Empire Chronicle Challenge & Heritage Seal"
+      aria-label="Khmer Empire Random 10-Question Chronicle Challenge & Earned Heritage Seal"
     >
       {/* Subtle Atmospheric Temple Backdrop */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -369,7 +436,7 @@ export default function ChronicleQuizModal({
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_78%_75%_at_50%_40%,rgba(24,18,12,0.72)_0%,#080706_88%)]" />
       </div>
 
-      {/* Top Editorial Header Bar (Zero Generic Icons, Unified Antique Gold & Sandstone) */}
+      {/* Top Editorial Header Bar */}
       <header className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-[#d6ab62]/18 bg-[#0c0a07]/88 px-4 py-3.5 backdrop-blur-md sm:px-8 sm:py-4">
         <div className="flex items-center gap-3">
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e6be72]" />
@@ -380,11 +447,11 @@ export default function ChronicleQuizModal({
                 : "font-display text-[11.5px] tracking-[0.22em] uppercase sm:text-[13px]"
             }`}
           >
-            {isKm ? "ល្បងប្រាជ្ញាសម័យអង្គរ & ត្រាបេតិកភណ្ឌ" : "CHRONICLE & ROYAL SEAL"}
+            {isKm ? "ល្បងប្រាជ្ញាសម័យអង្គរ (១០ សំណួរចៃដន្យ)" : "CHRONICLE CHALLENGE (10 RANDOM)"}
           </h2>
         </div>
 
-        {/* Mode Switcher (Center on Desktop) */}
+        {/* Mode Switcher (Seal Tab Unlocks Upon Passing >= 7/10) */}
         <div className="hidden items-center rounded-full border border-[#d6ab62]/28 bg-[#120e0a] p-0.5 md:flex">
           <button
             type="button"
@@ -392,30 +459,40 @@ export default function ChronicleQuizModal({
               khmerAudio.playHoverChime(1.06);
               setMode("quiz");
             }}
-            className={`rounded-full px-4 py-1 text-[11px] transition-colors ${
+            className={`rounded-full px-4 py-1 text-[11px] outline-none transition-colors focus:outline-none ${
               mode === "quiz"
                 ? "bg-[#2a1f10] text-[#fff1d4]"
                 : "text-[#cbb89a]/70 hover:text-[#f5e7ce]"
             }`}
           >
             <span className={isKm ? "font-khmer" : "font-display text-[9.5px] tracking-[0.18em] uppercase"}>
-              {isKm ? "ល្បងប្រាជ្ញាបាក់ឌុប (៨ សំណួរ)" : "Bac II Challenge (8 Questions)"}
+              {isKm ? `ជុំទី ${roundNumber} · ១០ សំណួរចៃដន្យ` : `Round ${roundNumber} · 10 Random`}
             </span>
           </button>
           <button
             type="button"
+            disabled={!hasPassed}
             onClick={() => {
+              if (!hasPassed) return;
               khmerAudio.playHoverChime(1.14);
               setMode("seal");
             }}
-            className={`rounded-full px-4 py-1 text-[11px] transition-colors ${
+            className={`rounded-full px-4 py-1 text-[11px] outline-none transition-colors focus:outline-none ${
               mode === "seal"
                 ? "bg-[#2a1f10] text-[#fff1d4]"
-                : "text-[#cbb89a]/70 hover:text-[#f5e7ce]"
+                : hasPassed
+                ? "text-[#e6be72] hover:text-[#fff2d4]"
+                : "cursor-not-allowed text-[#7e6d56]/60"
             }`}
           >
             <span className={isKm ? "font-khmer" : "font-display text-[9.5px] tracking-[0.18em] uppercase"}>
-              {isKm ? "បង្កើតត្រាបេតិកភណ្ឌ 9:16" : "9:16 Heritage Seal Card"}
+              {hasPassed
+                ? isKm
+                  ? "ត្រាបេតិកភណ្ឌ 9:16 របស់ខ្ញុំ"
+                  : "My 9:16 Heritage Seal"
+                : isKm
+                ? `ជាប់ ≥ ${QUIZ_PASS_SCORE}/១០ ដើម្បីដោះសោត្រា`
+                : `Pass ≥ ${QUIZ_PASS_SCORE}/10 to Unlock Card`}
             </span>
           </button>
         </div>
@@ -463,30 +540,41 @@ export default function ChronicleQuizModal({
             }`}
           >
             <span className={isKm ? "font-khmer" : "font-display text-[9.5px] tracking-wider uppercase"}>
-              {isKm ? "ល្បងប្រាជ្ញាបាក់ឌុប" : "Bac II Quiz"}
+              {isKm ? "១០ សំណួរចៃដន្យ" : "10 Random Quiz"}
             </span>
           </button>
           <button
             type="button"
-            onClick={() => setMode("seal")}
+            disabled={!hasPassed}
+            onClick={() => hasPassed && setMode("seal")}
             className={`flex-1 rounded-full py-1 text-center text-[11px] transition-colors ${
-              mode === "seal" ? "bg-[#2a1f10] text-[#fff1d4]" : "text-[#cbb89a]/70"
+              mode === "seal"
+                ? "bg-[#2a1f10] text-[#fff1d4]"
+                : hasPassed
+                ? "text-[#e6be72]"
+                : "text-[#7d6c56]/55"
             }`}
           >
             <span className={isKm ? "font-khmer" : "font-display text-[9.5px] tracking-wider uppercase"}>
-              {isKm ? "ត្រាចែករំលែក 9:16" : "9:16 Seal Card"}
+              {hasPassed
+                ? isKm
+                  ? "កាតត្រា 9:16"
+                  : "9:16 Seal Card"
+                : isKm
+                ? "ជាប់ ≥ ៧/១០"
+                : "Pass ≥ 7/10"}
             </span>
           </button>
         </div>
       </div>
 
-      {/* Main Scrollable Exhibition Chamber */}
+      {/* Main Scrollable Chamber */}
       <div className="museum-scroll relative z-10 flex-1 touch-auto select-text overflow-y-auto px-4 py-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-10">
         {mode === "quiz" ? (
           !quizCompleted ? (
             <div className="mx-auto w-full max-w-3xl">
-              {/* Top Minimal Progress Bar */}
-              <div className="flex items-baseline justify-between gap-4">
+              {/* Top Minimal Progress Bar + Pass Target */}
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <p
                   className={`text-[#d6ab62] ${
                     isKm
@@ -494,19 +582,27 @@ export default function ChronicleQuizModal({
                       : "font-display text-[10.5px] tracking-[0.26em] uppercase"
                   }`}
                 >
-                  {currentQ.chapter[lang]}
+                  {String(qIndex + 1).padStart(2, "0")} · {currentQ.chapter[lang]}
                 </p>
-                <span className="font-display text-[11px] tracking-[0.22em] text-[#bfa886] tabular-nums">
-                  0{qIndex + 1} / 0{CHRONICLE_QUESTIONS.length} ·{" "}
-                  {isKm ? `ពិន្ទុ ${score}` : `SCORE ${score}`}
-                </span>
+                <div className="flex items-center gap-3 font-display text-[11px] tracking-[0.2em] text-[#bfa886] tabular-nums">
+                  <span>
+                    {String(qIndex + 1).padStart(2, "0")} / {QUIZ_QUESTIONS_PER_ROUND}
+                  </span>
+                  <span className="text-[#d6ab62]/35">·</span>
+                  <span className="text-[#f2cd82]">
+                    {isKm ? `ពិន្ទុ ${score}` : `SCORE ${score}`}
+                  </span>
+                  <span className="hidden text-[#8f7c61] sm:inline">
+                    ({isKm ? `ជាប់ ≥ ${QUIZ_PASS_SCORE}` : `PASS ≥ ${QUIZ_PASS_SCORE}`})
+                  </span>
+                </div>
               </div>
 
               <div className="mt-3 h-[2px] w-full bg-[#241c13]">
                 <div
                   className="h-full bg-gradient-to-r from-[#b8883b] to-[#f2cd82] transition-all duration-500"
                   style={{
-                    width: `${((qIndex + 1) / CHRONICLE_QUESTIONS.length) * 100}%`,
+                    width: `${((qIndex + 1) / roundQuestions.length) * 100}%`,
                   }}
                 />
               </div>
@@ -522,7 +618,7 @@ export default function ChronicleQuizModal({
                 {currentQ.question[lang]}
               </h3>
 
-              {/* Options List (Pure Editorial Gold & Sandstone — Zero Harsh Red/Green) */}
+              {/* Shuffled Options List */}
               <div className="mt-6 space-y-2.5">
                 {currentQ.options.map((opt, idx) => {
                   const isChosen = chosenOpt === idx;
@@ -550,7 +646,7 @@ export default function ChronicleQuizModal({
                       type="button"
                       disabled={chosenOpt !== null}
                       onClick={() => handleSelectOption(idx)}
-                      className={`flex w-full items-baseline justify-between gap-4 rounded-xl border px-5 py-4 text-left transition-all duration-300 ${cls}`}
+                      className={`flex w-full items-baseline justify-between gap-4 rounded-xl border px-5 py-4 text-left outline-none transition-all duration-300 focus:outline-none ${cls}`}
                     >
                       <div className="flex items-baseline gap-4">
                         <span className="w-6 shrink-0 font-display text-[11px] tracking-[0.16em] text-[#d6ab62]">
@@ -576,7 +672,7 @@ export default function ChronicleQuizModal({
                 })}
               </div>
 
-              {/* Historical Explanation & Bac II Key */}
+              {/* Historical Explanation & Bac II Exam Key */}
               {chosenOpt !== null && (
                 <div className="mt-6 border-l-2 border-[#e6be72] bg-[#14100b]/92 p-5 sm:p-6">
                   <p
@@ -607,13 +703,13 @@ export default function ChronicleQuizModal({
                       }`}
                     >
                       <span>
-                        {qIndex + 1 < CHRONICLE_QUESTIONS.length
+                        {qIndex + 1 < roundQuestions.length
                           ? isKm
                             ? "សំណួរបន្ទាប់"
                             : "Next Question"
                           : isKm
-                          ? "ទទួលត្រាបេតិកភណ្ឌរបស់អ្នក"
-                          : "Claim Your Royal Seal"}
+                          ? "មើលលទ្ធផលប្រឡង"
+                          : "View Final Result"}
                       </span>
                       <ChevronRight className="h-3.5 w-3.5" />
                     </button>
@@ -621,16 +717,19 @@ export default function ChronicleQuizModal({
                 </div>
               )}
             </div>
-          ) : (
-            /* Editorial Completion Screen */
-            <div className="mx-auto flex max-w-2xl flex-col items-center border border-[#d6ab62]/28 bg-[#0e0b08]/92 px-6 py-10 text-center sm:px-10 sm:py-12">
-              <p className="font-display text-[10.5px] tracking-[0.3em] text-[#d6ab62] uppercase">
-                {activeSeal.catalogCode}
+          ) : passedThisRound ? (
+            /* PASSED (>= 7/10) — UNLOCKED COLLECTIBLE 9:16 HERITAGE SEAL CARD! */
+            <div className="mx-auto flex max-w-2xl flex-col items-center border border-[#e6be72]/50 bg-[#0e0b08]/94 px-6 py-10 text-center sm:px-10 sm:py-12">
+              <p className="font-display text-[10.5px] tracking-[0.3em] text-[#f2cd82] uppercase">
+                {isKm ? "សូមអបអរសាទរ · ប្រឡងជាប់ជាស្ថាពរ" : "CHRONICLE PASSED · SEAL UNLOCKED"}
               </p>
-              <p className="mt-3 font-display text-[48px] font-normal leading-none text-[#faf0dc]">
-                {score} <span className="text-[26px] text-[#d6ab62]/70">/ {CHRONICLE_QUESTIONS.length}</span>
+              <p className="mt-3 font-display text-[52px] font-normal leading-none text-[#faf0dc]">
+                {score}{" "}
+                <span className="text-[26px] text-[#d6ab62]/70">
+                  / {QUIZ_QUESTIONS_PER_ROUND}
+                </span>
               </p>
-              <div className="my-5 h-[1px] w-28 bg-gradient-to-r from-transparent via-[#d6ab62] to-transparent" />
+              <div className="my-5 h-[1px] w-28 bg-gradient-to-r from-transparent via-[#e6be72] to-transparent" />
               <h3
                 className={`text-[#f2cd82] ${
                   isKm
@@ -654,55 +753,137 @@ export default function ChronicleQuizModal({
                 <button
                   type="button"
                   onClick={() => {
-                    khmerAudio.playHoverChime(1.16);
+                    khmerAudio.playHoverChime(1.18);
                     setMode("seal");
                   }}
-                  className={`border border-[#e6be72]/80 bg-[#2a1f10] px-7 py-3 text-[#fff2d4] transition-colors hover:bg-[#3a2a16] ${
+                  className={`border border-[#f2cd82] bg-[#2c2010] px-7 py-3 text-[#fff3d6] shadow-[0_0_24px_rgba(242,205,130,0.2)] transition-colors hover:bg-[#3d2c15] ${
                     isKm
-                      ? "font-khmer text-[13px]"
+                      ? "font-khmer text-[13.5px]"
                       : "font-display text-[10.5px] tracking-[0.22em] uppercase"
                   }`}
                 >
-                  {isKm ? "បង្កើត & ទាញយកត្រា 9:16 របស់ខ្ញុំ" : "Personalize & Download 9:16 Seal"}
+                  {isKm ? "បង្កើត & ផុសកាតត្រា 9:16 របស់ខ្ញុំ" : "Customize & Post My 9:16 Card"}
                 </button>
                 <button
                   type="button"
-                  onClick={handleRestartQuiz}
-                  className={`border border-[#d6ab62]/30 bg-transparent px-6 py-3 text-[#d5c3a4] transition-colors hover:border-[#e6be72] hover:text-white ${
+                  onClick={() => {
+                    khmerAudio.playHoverChime(1.04);
+                    startFreshRandomRound(true);
+                  }}
+                  className={`border border-[#d6ab62]/35 bg-transparent px-6 py-3 text-[#d5c3a4] transition-colors hover:border-[#e6be72] hover:text-white ${
                     isKm
                       ? "font-khmer text-[13px]"
                       : "font-display text-[10.5px] tracking-[0.2em] uppercase"
                   }`}
                 >
-                  {isKm ? "ល្បងប្រាជ្ញាម្តងទៀត" : "Retake Chronicle"}
+                  {isKm ? "លេង ១០ សំណួរចៃដន្យថ្មី" : "Play 10 New Random Questions"}
                 </button>
+              </div>
+            </div>
+          ) : (
+            /* NOT YET PASSED (< 7/10) — ENCOURAGING RETRY WITH 10 FRESH RANDOM QUESTIONS */
+            <div className="mx-auto flex max-w-2xl flex-col items-center border border-[#d6ab62]/28 bg-[#0e0b08]/94 px-6 py-10 text-center sm:px-10 sm:py-12">
+              <p className="font-display text-[10.5px] tracking-[0.28em] text-[#bfa886] uppercase">
+                {isKm ? "លទ្ធផលជុំនេះ" : "ROUND COMPLETE"}
+              </p>
+              <p className="mt-3 font-display text-[52px] font-normal leading-none text-[#e8d5b3]">
+                {score}{" "}
+                <span className="text-[26px] text-[#a69274]/70">
+                  / {QUIZ_QUESTIONS_PER_ROUND}
+                </span>
+              </p>
+              <div className="my-5 h-[1px] w-24 bg-gradient-to-r from-transparent via-[#d6ab62]/50 to-transparent" />
+              <h3
+                className={`text-[#f2dfb9] ${
+                  isKm
+                    ? "font-khmer text-[20px] font-medium"
+                    : "font-display text-[20px] tracking-[0.08em]"
+                }`}
+              >
+                {isKm
+                  ? `ត្រូវការយ៉ាងតិច ${QUIZ_PASS_SCORE} / ១០ ដើម្បីដោះសោកាតត្រាបេតិកភណ្ឌ`
+                  : `Score at least ${QUIZ_PASS_SCORE} / 10 to unlock your Heritage Seal Card`}
+              </h3>
+              <p
+                className={`mt-3 max-w-md text-[#cbb89a]/85 ${
+                  isKm
+                    ? "font-khmer text-[13.5px] leading-[1.85]"
+                    : "font-editorial text-[18px] leading-relaxed"
+                }`}
+              >
+                {isKm
+                  ? "សំណួរទាំង ១០ នឹងត្រូវបានប្ដូរចៃដន្យថ្មីរាល់ជុំពីឃ្លាំងសំណួរប្រវត្តិសាស្ត្រអង្គរ ២៤ សំណួរ។ សាកល្បងម្តងទៀតដើម្បីទទួលត្រាអង្គរសម្រាប់ចែករំលែក!"
+                  : "Every round shuffles 10 fresh questions from our 24-question Angkor archive. Try a new set to earn your shareable 9:16 Heritage Seal!"}
+              </p>
+
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    khmerAudio.playHoverChime(1.12);
+                    startFreshRandomRound(true);
+                  }}
+                  className={`border border-[#e6be72]/80 bg-[#2a1f10] px-7 py-3 text-[#fff2d4] transition-colors hover:bg-[#3a2a16] ${
+                    isKm
+                      ? "font-khmer text-[13.5px]"
+                      : "font-display text-[10.5px] tracking-[0.22em] uppercase"
+                  }`}
+                >
+                  {isKm ? "សាកល្បង ១០ សំណួរចៃដន្យថ្មី →" : "Try 10 New Random Questions →"}
+                </button>
+                {hasPassed && (
+                  <button
+                    type="button"
+                    onClick={() => setMode("seal")}
+                    className={`border border-[#d6ab62]/35 bg-transparent px-6 py-3 text-[#e6be72] transition-colors hover:border-[#f2cd82] ${
+                      isKm
+                        ? "font-khmer text-[13px]"
+                        : "font-display text-[10.5px] tracking-[0.2em] uppercase"
+                    }`}
+                  >
+                    {isKm ? "មើលត្រាដែលបានដោះសោ" : "View Earned Seal"}
+                  </button>
+                )}
               </div>
             </div>
           )
         ) : (
-          /* COLLECTIBLE 1080×1920 HERITAGE SEAL CARD STUDIO */
+          /* EARNED 1080×1920 HERITAGE SEAL CARD STUDIO (Unlocked upon passing >= 7/10!) */
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-8 lg:grid-cols-12">
             {/* Left Controls Panel */}
             <div className="space-y-6 border border-[#d6ab62]/22 bg-[#0f0c08]/92 p-6 sm:p-8 lg:col-span-6">
-              <div>
-                <p
-                  className={`text-[#d6ab62] ${
-                    isKm
-                      ? "font-khmer text-[11.5px]"
-                      : "font-display text-[10px] tracking-[0.28em] uppercase"
+              <div className="flex items-baseline justify-between gap-2">
+                <div>
+                  <p
+                    className={`text-[#d6ab62] ${
+                      isKm
+                        ? "font-khmer text-[11.5px]"
+                        : "font-display text-[10px] tracking-[0.28em] uppercase"
+                    }`}
+                  >
+                    {isKm
+                      ? `ប្រឡងជាប់ · ពិន្ទុ ${Math.max(score, bestPassedScore)} / ១០`
+                      : `CERTIFIED PASS · ${Math.max(score, bestPassedScore)} / 10`}
+                  </p>
+                  <h3
+                    className={`mt-1.5 text-[#faf0dc] ${
+                      isKm
+                        ? "font-khmer text-[22px] font-medium"
+                        : "font-display text-[23px] tracking-[0.06em]"
+                    }`}
+                  >
+                    {isKm ? "ចារឈ្មោះរបស់អ្នកលើត្រាអង្គរ" : "Inscribe Your Earned Seal"}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => startFreshRandomRound(true)}
+                  className={`shrink-0 text-[11.5px] text-[#d6ab62] underline-offset-4 hover:text-[#fff1d4] hover:underline ${
+                    isKm ? "font-khmer" : "font-display text-[9.5px] tracking-wider uppercase"
                   }`}
                 >
-                  {isKm ? "ត្រាបេតិកភណ្ឌសម្រាប់ STORY 9:16" : "COLLECTIBLE 9:16 STORY EDITION"}
-                </p>
-                <h3
-                  className={`mt-1.5 text-[#faf0dc] ${
-                    isKm
-                      ? "font-khmer text-[22px] font-medium"
-                      : "font-display text-[23px] tracking-[0.06em]"
-                  }`}
-                >
-                  {isKm ? "ចារឈ្មោះរបស់អ្នកលើត្រាអង្គរ" : "Inscribe Your Angkorian Seal"}
-                </h3>
+                  {isKm ? "លេងជុំថ្មី ១០ សំណួរ" : "New 10 Questions"}
+                </button>
               </div>
 
               <div>
@@ -737,7 +918,7 @@ export default function ChronicleQuizModal({
                       : "font-display text-[10px] tracking-[0.22em] uppercase"
                   }`}
                 >
-                  {isKm ? "ជ្រើសរើសត្រា និងផ្ទាំងប្រាសាទ" : "Select Royal Seal & Temple Plate"}
+                  {isKm ? "ជ្រើសរើសផ្ទាំងប្រាសាទសម្រាប់កាត" : "Choose Temple Plate for Your Card"}
                 </p>
                 <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {ROYAL_SEAL_PROFILES.map((profile, idx) => {
@@ -750,7 +931,7 @@ export default function ChronicleQuizModal({
                           khmerAudio.playHoverChime(1.06 + idx * 0.05);
                           setSealIdx(idx);
                         }}
-                        className={`border p-3.5 text-left transition-all ${
+                        className={`border p-3.5 text-left outline-none transition-all focus:outline-none ${
                           active
                             ? "border-[#f0c97a] bg-[#241a0e] text-[#fff2d4]"
                             : "border-[#d6ab62]/18 bg-[#130f0a] text-[#cbb898]/80 hover:border-[#d6ab62]/45"
@@ -772,14 +953,6 @@ export default function ChronicleQuizModal({
                 </div>
               </div>
 
-              <p
-                className={`border-l-2 border-[#d6ab62]/45 pl-3.5 text-[#d4c2a3]/88 ${
-                  isKm ? "font-khmer text-[12.5px] leading-[1.8]" : "font-editorial text-[16.5px] leading-relaxed"
-                }`}
-              >
-                {activeSeal.description[lang]}
-              </p>
-
               <div className="flex flex-wrap gap-3 pt-1">
                 <button
                   type="button"
@@ -790,7 +963,7 @@ export default function ChronicleQuizModal({
                       : "font-display text-[10.5px] tracking-[0.2em] uppercase"
                   }`}
                 >
-                  {isKm ? "ទាញយករូបភាព 1080×1920 (PNG)" : "Download 1080×1920 PNG"}
+                  {isKm ? "ទាញយកកាត 1080×1920 (PNG)" : "Download 1080×1920 PNG"}
                 </button>
                 <button
                   type="button"
@@ -801,7 +974,7 @@ export default function ChronicleQuizModal({
                       : "font-display text-[10.5px] tracking-[0.2em] uppercase"
                   }`}
                 >
-                  {isKm ? "ចែករំលែក" : "Share"}
+                  {isKm ? "ផុស / ចែករំលែក" : "Post / Share"}
                 </button>
               </div>
 
@@ -833,7 +1006,7 @@ export default function ChronicleQuizModal({
               >
                 {isKm
                   ? "ទំហំ 1080×1920 · ល្អឥតខ្ចោះសម្រាប់ Facebook Story · TikTok · Telegram"
-                  : "1080×1920 PRINT QUALITY · FACEBOOK STORY · TIKTOK · TELEGRAM"}
+                  : "1080×1920 HD · FACEBOOK STORY · TIKTOK · TELEGRAM"}
               </p>
             </div>
           </div>
