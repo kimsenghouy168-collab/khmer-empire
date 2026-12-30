@@ -37,11 +37,11 @@ export default function NavigationBar({
 
   return (
     <header
-      className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-7 py-5 transition-opacity duration-1000 ease-out sm:px-10 ${
-        isCrystal ? "border-b border-[#d6ab62]/15 py-4" : ""
+      className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-4 transition-opacity duration-700 ease-out sm:px-10 sm:py-5 ${
+        isCrystal ? "border-b border-[#d6ab62]/15 py-3.5 sm:py-4" : ""
       } ${isLoaded ? "opacity-100" : "opacity-0"}`}
     >
-      {/* Left Brand Mark: Lotus Mandala + ANGKOR on Hero; pure serif ANGKOR inside sanctuary */}
+      {/* Left Brand Mark — consistent width so logo never jumps/glitches during section transitions! */}
       <button
         type="button"
         onClick={() => {
@@ -51,29 +51,27 @@ export default function NavigationBar({
           }
         }}
         onMouseEnter={() => khmerAudio.playHoverChime(1.0)}
-        className="pointer-events-auto group flex items-center gap-3 text-left outline-none focus:outline-none"
+        className="pointer-events-auto group flex shrink-0 items-center gap-2.5 text-left outline-none focus:outline-none sm:gap-3"
       >
-        {isHero && (
-          <svg
-            viewBox="0 0 36 36"
-            className="h-6 w-6 text-[#d6ab62]/85 transition-transform duration-700 group-hover:rotate-45"
-            aria-hidden="true"
-          >
-            <polygon
-              points="18,3 23,13 33,18 23,23 18,33 13,23 3,18 13,13"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-            />
-            <circle cx="18" cy="18" r="6" fill="none" stroke="currentColor" strokeWidth="0.9" />
-            <circle cx="18" cy="18" r="1.8" fill="currentColor" />
-          </svg>
-        )}
+        <svg
+          viewBox="0 0 36 36"
+          className="h-5 w-5 shrink-0 text-[#d6ab62]/85 transition-transform duration-700 group-hover:rotate-45 sm:h-6 sm:w-6"
+          aria-hidden="true"
+        >
+          <polygon
+            points="18,3 23,13 33,18 23,23 18,33 13,23 3,18 13,13"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+          />
+          <circle cx="18" cy="18" r="6" fill="none" stroke="currentColor" strokeWidth="0.9" />
+          <circle cx="18" cy="18" r="1.8" fill="currentColor" />
+        </svg>
         <span
-          className={`text-[#e8d7b9] ${
+          className={`whitespace-nowrap text-[#e8d7b9] ${
             lang === "km"
-              ? "font-khmer text-[15px] tracking-normal"
-              : "font-display text-[13px] tracking-[0.28em] sm:text-[14px]"
+              ? "font-khmer text-[14px] tracking-normal sm:text-[15px]"
+              : "font-display text-[12px] tracking-[0.26em] sm:text-[14px]"
           }`}
         >
           {t.brand}
@@ -119,9 +117,9 @@ export default function NavigationBar({
       )}
 
       {/* Right Index Counter, Language Switcher (ខ្មែរ / EN) & Audio Toggle */}
-      <div className="pointer-events-auto flex items-center gap-4 sm:gap-5">
+      <div className="pointer-events-auto flex shrink-0 items-center gap-2.5 sm:gap-5">
         {sectionIndex > 0 && !isMonuments && (
-          <span className="font-display text-[11px] tracking-[0.24em] text-[#d6ab62]/85 tabular-nums">
+          <span className="whitespace-nowrap font-display text-[10.5px] tracking-[0.2em] text-[#d6ab62]/85 tabular-nums sm:text-[11px] sm:tracking-[0.24em]">
             0{sectionIndex} / 04
           </span>
         )}

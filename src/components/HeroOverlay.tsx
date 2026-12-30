@@ -260,7 +260,7 @@ export default function HeroOverlay({
       {/* Central Monumental Typography & Single Clean CTA */}
       <div
         ref={titleWrapRef}
-        className="pointer-events-none relative z-25 flex h-full w-full flex-col items-center justify-between px-6 pb-0 pt-[90px] sm:pt-[98px]"
+        className="pointer-events-none relative z-25 flex h-full w-full flex-col items-center justify-between px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[84px] sm:pb-0 sm:pt-[98px]"
       >
         <div className="flex flex-col items-center text-center">
           <h1

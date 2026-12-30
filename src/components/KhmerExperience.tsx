@@ -358,6 +358,12 @@ export default function KhmerExperience() {
 
     const onTouchStart = (e: TouchEvent) => {
       if (activeDetail || explorerMonumentId) return;
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest("button, a, input, [role='button']")) {
+        touchStartYRef.current = null;
+        touchStartXRef.current = null;
+        return;
+      }
       touchStartYRef.current = e.touches[0].clientY;
       touchStartXRef.current = e.touches[0].clientX;
     };
@@ -369,13 +375,13 @@ export default function KhmerExperience() {
       touchStartYRef.current = null;
       touchStartXRef.current = null;
 
-      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 42) {
+      if (Math.abs(dy) > Math.abs(dx) * 1.35 && Math.abs(dy) > 72) {
         if (sectionIndex === 3 && dy > 0) {
           playMandalaCircularVoyage();
         } else {
           navigateToSection(sectionIndex + (dy > 0 ? 1 : -1));
         }
-      } else if (sectionIndex === 4 && Math.abs(dx) > 48) {
+      } else if (sectionIndex === 4 && Math.abs(dx) > Math.abs(dy) * 1.25 && Math.abs(dx) > 56) {
         khmerAudio.playMorphSlide();
         handleSelectMonument(
           dx > 0
@@ -483,7 +489,7 @@ export default function KhmerExperience() {
       : sandCopy.reforming;
 
   return (
-    <main className="relative flex h-screen w-screen items-center justify-center overflow-hidden bg-[#080807]">
+    <main className="relative flex h-[100dvh] w-screen touch-none select-none items-center justify-center overflow-hidden bg-[#080807]">
       <CustomCursor isCrystalHovered={isCrystalHovered && !isModalOpen} />
 
       <MandalaLoader
@@ -493,21 +499,28 @@ export default function KhmerExperience() {
         lang={lang}
       />
 
+      {/* Keep WebGL stage locked at 100% size (NEVER animate width/height!) so renderer.setSize NEVER clears the canvas & flickers! */}
       <div
-        className="relative overflow-hidden transition-all duration-[1150ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="relative h-full w-full overflow-hidden transition-[background] duration-[900ms] ease-out"
         style={{
-          width: isFramed ? "95vw" : "100vw",
-          height: isFramed ? "93vh" : "100vh",
-          borderRadius: isFramed ? "18px" : "0px",
-          border: isFramed
-            ? "1px solid rgba(214, 171, 98, 0.28)"
-            : "1px solid transparent",
-          boxShadow: isFramed
-            ? "0 30px 100px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(235, 198, 134, 0.16)"
-            : "none",
           background: getStageGradient(),
         }}
       >
+        {/* Pure GPU-composited Museum Frame Overlay (zero WebGL resize flicker!) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 transition-all duration-[950ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{
+            border: isFramed
+              ? "1px solid rgba(214, 171, 98, 0.26)"
+              : "1px solid transparent",
+            borderRadius: isFramed ? "16px" : "0px",
+            margin: isFramed ? "clamp(6px, 1.5vw, 18px)" : "0px",
+            boxShadow: isFramed
+              ? "0 0 0 40px #080807, inset 0 1px 0 rgba(235, 198, 134, 0.14)"
+              : "0 0 0 0px #080807",
+          }}
+        />
         {/* Unified 3D WebGL Engine with exact-aligned 3D -> Interactive Sand -> 3D Reformation cycle */}
         <UnifiedSceneCanvas
           sectionIndex={sectionIndex}
@@ -572,7 +585,7 @@ export default function KhmerExperience() {
           onExploreMonument={(id) => setExplorerMonumentId(id)}
         />
 
-        {/* Gentle one-tap audio activation pill ONLY while browser holds AudioContext suspended */}
+        {/* Gentle one-tap audio activation pill — positioned cleanly below navbar on mobile (zero CTA overlap!) */}
         {isLoaded && soundEnabled && !audioUnlocked && !isModalOpen && (
           <button
             type="button"
@@ -581,20 +594,20 @@ export default function KhmerExperience() {
               khmerNarrator.unlock();
               khmerAudio.playMandalaPortal();
             }}
-            className={`pointer-events-auto absolute bottom-5 left-6 z-30 flex items-center gap-2.5 rounded-full border border-[#d6ab62]/45 bg-[#1a140d]/85 px-4 py-1.5 text-[#f4e2be] shadow-lg backdrop-blur-md transition-all hover:border-[#f2d28b] hover:bg-[#2a2015] sm:left-10 ${
+            className={`pointer-events-auto absolute left-1/2 top-[60px] z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#d6ab62]/45 bg-[#1a140d]/88 px-3.5 py-1 text-[#f4e2be] shadow-lg backdrop-blur-md transition-all hover:border-[#f2d28b] hover:bg-[#2a2015] sm:bottom-6 sm:left-10 sm:top-auto sm:translate-x-0 sm:px-4 sm:py-1.5 ${
               lang === "km"
-                ? "font-khmer text-[11.5px] tracking-normal"
-                : "text-[9.5px] tracking-[0.22em] uppercase"
+                ? "font-khmer text-[11px] tracking-normal sm:text-[11.5px]"
+                : "text-[9px] tracking-[0.2em] uppercase sm:text-[9.5px]"
             }`}
           >
-            <span className="h-2 w-2 animate-ping rounded-full bg-[#f0c97a]" />
+            <span className="h-2 w-2 shrink-0 animate-ping rounded-full bg-[#f0c97a]" />
             <span>
-              {lang === "km" ? "ចុចទីនេះដើម្បីបើកសំឡេងបរិយាកាស" : "CLICK TO ENABLE TEMPLE SOUND"}
+              {lang === "km" ? "ចុចទីនេះដើម្បីបើកសំឡេង" : "TAP TO ENABLE SOUND"}
             </span>
           </button>
         )}
 
-        {/* Ultra-minimal clickable Sands-of-Time phase cue */}
+        {/* Ultra-minimal clickable Sands-of-Time phase cue (hidden on small mobile when sound pill is showing) */}
         {showSandCue && (
           <button
             type="button"
@@ -603,7 +616,7 @@ export default function KhmerExperience() {
               handleToggleSandNow();
             }}
             title={sandCopy.tooltip}
-            className={`pointer-events-auto absolute bottom-5 right-6 z-30 flex items-center gap-2 text-[#d8be8f]/80 outline-none transition-colors hover:text-[#f5e5c4] focus:outline-none sm:bottom-auto sm:right-10 sm:top-14 ${
+            className={`pointer-events-auto absolute right-5 top-[62px] z-30 hidden items-center gap-2 text-[#d8be8f]/80 outline-none transition-colors hover:text-[#f5e5c4] focus:outline-none sm:right-10 sm:top-14 sm:flex ${
               lang === "km"
                 ? "font-khmer text-[11px] tracking-normal"
                 : "text-[9px] tracking-[0.26em] uppercase"

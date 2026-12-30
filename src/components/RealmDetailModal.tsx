@@ -61,10 +61,10 @@ export default function RealmDetailModal({
     >
       <div
         ref={panelRef}
-        className="museum-scroll relative h-full max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-[20px] border border-[#d6ab62]/25 bg-[#0e0c09] shadow-[0_40px_120px_rgba(0,0,0,0.9)]"
+        className="museum-scroll relative h-full max-h-[94dvh] w-full max-w-6xl overflow-y-auto rounded-[18px] border border-[#d6ab62]/25 bg-[#0e0c09] shadow-[0_40px_120px_rgba(0,0,0,0.9)]"
       >
         {/* Sticky Top Return Bar */}
-        <div className="sticky top-0 z-30 flex items-center justify-between border-b border-[#d6ab62]/15 bg-[#0e0c09]/90 px-6 py-4 backdrop-blur-md sm:px-10">
+        <div className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#d6ab62]/15 bg-[#0e0c09]/92 px-4 py-3 backdrop-blur-md sm:px-10 sm:py-4">
           <button
             type="button"
             onClick={() => {
@@ -72,19 +72,19 @@ export default function RealmDetailModal({
               onClose();
             }}
             onMouseEnter={() => khmerAudio.playHoverChime(0.9)}
-            className={`group flex items-center gap-3 text-[#e7cf9e] transition-colors hover:text-white ${
+            className={`group flex shrink-0 items-center gap-2 whitespace-nowrap text-[#e7cf9e] transition-colors hover:text-white sm:gap-3 ${
               lang === "km"
-                ? "font-khmer text-[12.5px] tracking-normal"
-                : "text-[11px] tracking-[0.26em] uppercase"
+                ? "font-khmer text-[12px] tracking-normal sm:text-[12.5px]"
+                : "text-[10px] tracking-[0.22em] uppercase sm:text-[11px]"
             }`}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#d6ab62]/40 transition-transform duration-300 group-hover:-translate-x-1">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#d6ab62]/40 transition-transform duration-300 group-hover:-translate-x-1">
               <ArrowLeft className="h-3.5 w-3.5" />
             </span>
             <span>{t.detailModal.returnBtn}</span>
           </button>
 
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             {onEnter3DExplorer && (
               <button
                 type="button"
@@ -95,13 +95,13 @@ export default function RealmDetailModal({
                   onEnter3DExplorer(realm.id as MonumentId);
                 }}
                 onMouseEnter={() => khmerAudio.playHoverChime(1.15)}
-                className={`flex items-center gap-2 border border-[#d6ab62]/55 bg-[#2a2015]/80 px-3.5 py-1.5 text-[#f6e6c5] transition-colors hover:border-[#f2d28b] hover:bg-[#3d2e1e] ${
+                className={`flex items-center gap-1.5 whitespace-nowrap border border-[#d6ab62]/55 bg-[#2a2015]/80 px-3 py-1.5 text-[#f6e6c5] transition-colors hover:border-[#f2d28b] hover:bg-[#3d2e1e] sm:gap-2 sm:px-3.5 ${
                   lang === "km"
-                    ? "font-khmer text-[12px] tracking-normal"
-                    : "text-[10px] tracking-[0.2em] uppercase"
+                    ? "font-khmer text-[11px] tracking-normal sm:text-[12px]"
+                    : "text-[9.5px] tracking-[0.16em] uppercase sm:text-[10px] sm:tracking-[0.2em]"
                 }`}
               >
-                <Compass className="h-3.5 w-3.5 text-[#e6c278]" />
+                <Compass className="h-3.5 w-3.5 shrink-0 text-[#e6c278]" />
                 <span>{t.detailModal.watchTimelineBtn}</span>
               </button>
             )}

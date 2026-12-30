@@ -507,8 +507,11 @@ export default function MonumentWalkthroughCanvas({
       surveyGroup.rotation.z = elapsed * 0.05;
       ambientMotes.rotation.y = elapsed * 0.012;
 
+      const isPortrait = camera.aspect < 0.85;
       const aspectBoost =
-        camera.aspect < 1.55 ? (1.55 / Math.max(0.85, camera.aspect)) * 0.94 : 1.0;
+        camera.aspect < 1.55
+          ? (1.58 / Math.max(0.45, camera.aspect)) * (isPortrait ? 0.68 : 0.94)
+          : 1.0;
       const goalZ = Math.max(
         4.0,
         (camState.zoom + manualOffset.zoomDelta) * Math.max(1.0, aspectBoost)
@@ -523,7 +526,8 @@ export default function MonumentWalkthroughCanvas({
 
       monumentGroup.rotation.y += (targetRotY - monumentGroup.rotation.y) * 0.06;
       monumentGroup.rotation.x += (targetRotX - monumentGroup.rotation.x) * 0.06;
-      monumentGroup.position.y = Math.sin(elapsed * 0.6) * 0.018;
+      const portraitLift = isPortrait ? 0.42 : 0.0;
+      monumentGroup.position.y = portraitLift + Math.sin(elapsed * 0.6) * 0.018;
 
       renderer.render(scene, camera);
 

@@ -296,52 +296,170 @@ export default function MonumentExplorerModal({
         })}
 
       {/* =====================================================================
-          MINIMAL MUSEUM TOP HEADER
+          RESPONSIVE MUSEUM TOP HEADER (Zero overflow on 390px iPhone!)
          ===================================================================== */}
-      <header className="relative z-30 flex items-center justify-between gap-4 px-6 py-5 sm:px-10">
-        {/* Left: Return & Active Monument Title */}
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => {
-              khmerNarrator.stop();
-              khmerAudio.playTransitionWhoosh(-1);
-              onClose();
-            }}
-            className={`flex items-center gap-2 rounded-full border border-[#d6ab62]/35 bg-[#120e0a]/65 px-4 py-1.5 text-[#efe0c4] backdrop-blur-md transition-all hover:border-[#ebd098] hover:bg-[#241c13] ${
-              lang === "km"
-                ? "font-khmer text-[12px] tracking-normal"
-                : "text-[10px] tracking-[0.22em] uppercase"
-            }`}
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{ui.back}</span>
-          </button>
+      <header className="relative z-30 flex flex-col gap-2 px-3.5 pb-1 pt-[max(0.9rem,env(safe-area-inset-top))] sm:px-10 sm:py-5">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
+          {/* Left: Return & Active Monument Title */}
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                khmerNarrator.stop();
+                khmerAudio.playTransitionWhoosh(-1);
+                onClose();
+              }}
+              aria-label={ui.back}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#d6ab62]/35 bg-[#120e0a]/65 text-[#efe0c4] backdrop-blur-md transition-all hover:border-[#ebd098] hover:bg-[#241c13] sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-1.5 ${
+                lang === "km"
+                  ? "font-khmer text-[12px] tracking-normal"
+                  : "text-[10px] tracking-[0.22em] uppercase"
+              }`}
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <span className="hidden whitespace-nowrap sm:inline">{ui.back}</span>
+            </button>
 
-          <div>
-            <h2
-              className={`text-[#f5e7ce] ${
+            <div className="min-w-0">
+              <h2
+                className={`truncate text-[#f5e7ce] ${
+                  lang === "km"
+                    ? "font-khmer text-[14.5px] tracking-normal sm:text-[18px]"
+                    : "font-display text-[13px] tracking-[0.14em] sm:text-[17px] sm:tracking-[0.18em]"
+                }`}
+              >
+                {displayName}
+              </h2>
+              <p
+                className={`truncate text-[#cbb694]/78 ${
+                  lang === "km"
+                    ? "font-khmer text-[10.5px] tracking-normal sm:text-[11px]"
+                    : "text-[8.5px] tracking-[0.18em] uppercase sm:text-[9px] sm:tracking-[0.24em]"
+                }`}
+              >
+                {displayPhaseLabel} · {displayYear}
+              </p>
+            </div>
+          </div>
+
+          {/* Center: Desktop Monument Switcher */}
+          <nav className="hidden items-center gap-7 lg:flex">
+            {MONUMENT_IDS.map((m, idx) => {
+              const active = m.id === monumentId;
+              const label = monCopy[idx]?.shortName ?? m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    khmerAudio.unlock();
+                    khmerNarrator.unlock();
+                    if (m.id !== monumentId) {
+                      khmerAudio.playMorphSlide();
+                      onSelectMonumentId(m.id);
+                    }
+                  }}
+                  className={`relative whitespace-nowrap pb-1 transition-colors ${
+                    lang === "km"
+                      ? "font-khmer text-[12.5px] tracking-normal"
+                      : "text-[10px] tracking-[0.22em] uppercase"
+                  } ${active ? "text-[#f5e7ce]" : "text-[#bfa989]/50 hover:text-[#e5d1ae]"}`}
+                >
+                  <span className="mr-1.5 font-display text-[10px] text-[#d6ab62]/80">{m.num}</span>
+                  {label}
+                  {active && (
+                    <span className="absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#ebd098] to-transparent" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right: Language Toggle, Narrator Voice Toggle & See More Button */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                khmerAudio.unlock();
+                khmerNarrator.unlock();
+                khmerAudio.playHoverChime(1.12);
+                onToggleLang();
+              }}
+              aria-label="Switch Language Khmer / English"
+              className="flex h-9 items-center gap-1 rounded-full border border-[#d6ab62]/35 bg-[#16110c]/70 px-2.5 text-[10px] backdrop-blur-md transition-colors hover:border-[#efd194] sm:h-auto sm:gap-1.5 sm:py-1.5"
+            >
+              <span
+                className={`font-khmer text-[11px] ${
+                  lang === "km" ? "font-medium text-[#f5e3be]" : "text-[#bfa989]/45"
+                }`}
+              >
+                ខ្មែរ
+              </span>
+              <span className="text-[#d6ab62]/35">|</span>
+              <span
+                className={`font-display text-[9.5px] tracking-[0.12em] ${
+                  lang === "en" ? "font-medium text-[#f5e3be]" : "text-[#bfa989]/45"
+                }`}
+              >
+                EN
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleNarrator}
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-full border px-2.5 backdrop-blur-md transition-all sm:h-auto sm:gap-2 sm:px-3.5 sm:py-1.5 ${
                 lang === "km"
-                  ? "font-khmer text-[16px] tracking-normal sm:text-[18px]"
-                  : "font-display text-[15px] tracking-[0.18em] sm:text-[17px]"
+                  ? "font-khmer text-[11.5px] tracking-normal"
+                  : "text-[10px] tracking-[0.2em] uppercase"
+              } ${
+                !narratorMuted
+                  ? "border-[#d6ab62]/45 bg-[#1c160f]/75 text-[#f3e2c2]"
+                  : "border-[#d6ab62]/20 bg-[#120e0a]/60 text-[#bfa989]/55"
+              }`}
+              title={ui.narrator}
+              aria-label={ui.narrator}
+            >
+              {!narratorMuted ? (
+                <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#e6c278]" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span className="hidden whitespace-nowrap sm:inline">{ui.narrator}</span>
+              {isSpeaking && !narratorMuted && (
+                <span className="flex h-3 items-center gap-[2px]">
+                  {[0.5, 1, 0.65].map((h, i) => (
+                    <span
+                      key={i}
+                      className="w-[1.5px] animate-pulse rounded-full bg-[#f0cb82]"
+                      style={{ height: `${Math.round(h * 11)}px`, animationDelay: `${i * 120}ms` }}
+                    />
+                  ))}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => (seeMoreOpen ? setSeeMoreOpen(false) : handleOpenSeeMore())}
+              aria-label={seeMoreOpen ? ui.hideDetails : ui.seeMore}
+              title={seeMoreOpen ? ui.hideDetails : ui.seeMore}
+              className={`flex h-9 w-9 items-center justify-center rounded-full border border-[#d6ab62]/55 bg-[#2a2015]/80 text-[#f6e6c5] backdrop-blur-md transition-all hover:border-[#f2d28b] hover:bg-[#3d2e1e] sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-1.5 ${
+                lang === "km"
+                  ? "font-khmer text-[12px] tracking-normal"
+                  : "text-[10px] tracking-[0.2em] uppercase"
               }`}
             >
-              {displayName}
-            </h2>
-            <p
-              className={`text-[#cbb694]/78 ${
-                lang === "km"
-                  ? "font-khmer text-[11px] tracking-normal"
-                  : "text-[9px] tracking-[0.24em] uppercase"
-              }`}
-            >
-              {displayPhaseLabel} · {displayYear}
-            </p>
+              <BookOpen className="h-3.5 w-3.5 shrink-0 text-[#e6c278]" />
+              <span className="hidden whitespace-nowrap sm:inline">
+                {seeMoreOpen ? ui.hideDetails : ui.seeMore}
+              </span>
+            </button>
           </div>
         </div>
 
-        {/* Center: Subtle Monument Switcher */}
-        <nav className="hidden items-center gap-7 lg:flex">
+        {/* Mobile/Tablet Monument Switcher Row (clean single-line pills on < lg) */}
+        <nav className="flex items-center justify-center gap-2 pt-0.5 lg:hidden">
           {MONUMENT_IDS.map((m, idx) => {
             const active = m.id === monumentId;
             const label = monCopy[idx]?.shortName ?? m.id;
@@ -357,98 +475,22 @@ export default function MonumentExplorerModal({
                     onSelectMonumentId(m.id);
                   }
                 }}
-                className={`relative pb-1 transition-colors ${
+                className={`whitespace-nowrap rounded-full border px-3 py-1 transition-all ${
                   lang === "km"
-                    ? "font-khmer text-[12.5px] tracking-normal"
-                    : "text-[10px] tracking-[0.22em] uppercase"
-                } ${active ? "text-[#f5e7ce]" : "text-[#bfa989]/50 hover:text-[#e5d1ae]"}`}
+                    ? "font-khmer text-[11px] tracking-normal"
+                    : "text-[9.5px] tracking-[0.16em] uppercase"
+                } ${
+                  active
+                    ? "border-[#e8c67c]/65 bg-[#2c2115]/85 text-[#f7e7c8]"
+                    : "border-[#d6ab62]/20 bg-[#120e0a]/55 text-[#bfa989]/65"
+                }`}
               >
-                <span className="mr-1.5 font-display text-[10px] text-[#d6ab62]/80">{m.num}</span>
+                <span className="mr-1 font-display text-[9px] text-[#d6ab62]/85">{m.num}</span>
                 {label}
-                {active && (
-                  <span className="absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-[#ebd098] to-transparent" />
-                )}
               </button>
             );
           })}
         </nav>
-
-        {/* Right: Language Toggle, Narrator Voice Toggle & See More Button */}
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              khmerAudio.unlock();
-              khmerNarrator.unlock();
-              khmerAudio.playHoverChime(1.12);
-              onToggleLang();
-            }}
-            aria-label="Switch Language Khmer / English"
-            className="flex items-center gap-1.5 rounded-full border border-[#d6ab62]/35 bg-[#16110c]/70 px-2.5 py-1.5 text-[10px] backdrop-blur-md transition-colors hover:border-[#efd194]"
-          >
-            <span
-              className={`font-khmer text-[11px] ${
-                lang === "km" ? "font-medium text-[#f5e3be]" : "text-[#bfa989]/45"
-              }`}
-            >
-              ខ្មែរ
-            </span>
-            <span className="text-[#d6ab62]/35">|</span>
-            <span
-              className={`font-display text-[9.5px] tracking-[0.14em] ${
-                lang === "en" ? "font-medium text-[#f5e3be]" : "text-[#bfa989]/45"
-              }`}
-            >
-              EN
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleToggleNarrator}
-            className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 backdrop-blur-md transition-all ${
-              lang === "km"
-                ? "font-khmer text-[11.5px] tracking-normal"
-                : "text-[10px] tracking-[0.2em] uppercase"
-            } ${
-              !narratorMuted
-                ? "border-[#d6ab62]/45 bg-[#1c160f]/75 text-[#f3e2c2]"
-                : "border-[#d6ab62]/20 bg-[#120e0a]/60 text-[#bfa989]/55"
-            }`}
-            title={ui.narrator}
-          >
-            {!narratorMuted ? (
-              <Volume2 className="h-3.5 w-3.5 text-[#e6c278]" />
-            ) : (
-              <VolumeX className="h-3.5 w-3.5" />
-            )}
-            <span className="hidden sm:inline">{ui.narrator}</span>
-            {isSpeaking && !narratorMuted && (
-              <span className="flex h-3 items-center gap-[2px]">
-                {[0.5, 1, 0.65].map((h, i) => (
-                  <span
-                    key={i}
-                    className="w-[1.5px] animate-pulse rounded-full bg-[#f0cb82]"
-                    style={{ height: `${Math.round(h * 11)}px`, animationDelay: `${i * 120}ms` }}
-                  />
-                ))}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => (seeMoreOpen ? setSeeMoreOpen(false) : handleOpenSeeMore())}
-            className={`flex items-center gap-2 rounded-full border border-[#d6ab62]/55 bg-[#2a2015]/80 px-4 py-1.5 text-[#f6e6c5] backdrop-blur-md transition-all hover:border-[#f2d28b] hover:bg-[#3d2e1e] ${
-              lang === "km"
-                ? "font-khmer text-[12px] tracking-normal"
-                : "text-[10px] tracking-[0.2em] uppercase"
-            }`}
-          >
-            <BookOpen className="h-3.5 w-3.5 text-[#e6c278]" />
-            <span>{seeMoreOpen ? ui.hideDetails : ui.seeMore}</span>
-          </button>
-        </div>
       </header>
 
       {/* Live 3D Construction Activity Pill synced to active chapter */}
@@ -676,18 +718,18 @@ export default function MonumentExplorerModal({
       {/* =====================================================================
           BOTTOM CINEMA SUBTITLE & INTERACTIVE 6-CHAPTER TIMELINE
          ===================================================================== */}
-      <footer className="relative z-30 flex flex-col items-center px-6 pb-6 pt-2 sm:px-10 sm:pb-7">
+      <footer className="relative z-30 flex flex-col items-center px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 sm:px-10 sm:pb-7">
         {/* Cinema Documentary Subtitle synced to the Spoken Narrator */}
         <div
-          className={`mb-4 max-w-3xl text-center transition-opacity duration-300 ${
+          className={`mb-3 max-w-3xl text-center transition-opacity duration-300 sm:mb-4 ${
             seeMoreOpen ? "pointer-events-none opacity-0" : "opacity-100"
           }`}
         >
           <div
-            className={`inline-flex flex-wrap items-center justify-center gap-2 text-[#e6c278] ${
+            className={`inline-flex flex-wrap items-center justify-center gap-1.5 text-[#e6c278] sm:gap-2 ${
               lang === "km"
-                ? "font-khmer text-[12px] tracking-normal"
-                : "text-[9.5px] tracking-[0.28em] uppercase"
+                ? "font-khmer text-[11px] tracking-normal sm:text-[12px]"
+                : "text-[9px] tracking-[0.24em] uppercase sm:text-[9.5px] sm:tracking-[0.28em]"
             }`}
           >
             <span>{displayYear}</span>
@@ -701,10 +743,10 @@ export default function MonumentExplorerModal({
             )}
           </div>
           <p
-            className={`mt-1.5 leading-relaxed text-[#f6ead3]/95 ${
+            className={`mt-1 leading-relaxed text-[#f6ead3]/95 sm:mt-1.5 ${
               lang === "km"
-                ? "font-khmer text-[15px] sm:text-[16.5px]"
-                : "font-editorial text-[17px] sm:text-[19px]"
+                ? "font-khmer text-[13px] sm:text-[16.5px]"
+                : "font-editorial text-[14.5px] sm:text-[19px]"
             }`}
             style={{ textShadow: "0 2px 16px rgba(0,0,0,0.95)" }}
           >
@@ -713,12 +755,12 @@ export default function MonumentExplorerModal({
         </div>
 
         {/* Interactive Construction Timeline Strip + Play/Pause Controls */}
-        <div className="flex w-full max-w-5xl items-center gap-4 border-t border-[#d6ab62]/22 pt-3.5 sm:gap-6">
+        <div className="flex w-full max-w-5xl flex-col-reverse items-center gap-3 border-t border-[#d6ab62]/22 pt-3 sm:flex-row sm:gap-6 sm:pt-3.5">
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={handleTogglePlay}
-              className={`flex items-center gap-2 rounded-full border border-[#d6ab62]/55 bg-[#241b12]/85 px-4 py-1.5 text-[#f7e7c6] transition-all hover:border-[#f0cf88] hover:bg-[#382a1b] ${
+              className={`flex items-center gap-2 whitespace-nowrap rounded-full border border-[#d6ab62]/55 bg-[#241b12]/85 px-4 py-1.5 text-[#f7e7c6] transition-all hover:border-[#f0cf88] hover:bg-[#382a1b] ${
                 lang === "km"
                   ? "font-khmer text-[12px] tracking-normal"
                   : "text-[10px] tracking-[0.22em] uppercase"
@@ -740,7 +782,7 @@ export default function MonumentExplorerModal({
           </div>
 
           {/* 6 Clickable Dated Construction Chapters */}
-          <div className="relative flex-1">
+          <div className="relative w-full flex-1">
             <div className="pointer-events-none absolute left-4 right-4 top-[9px] h-[1px] bg-[#d6ab62]/25">
               <div
                 className="h-full bg-gradient-to-r from-[#d6ab62] to-[#f4d48c] transition-all duration-700"
@@ -752,7 +794,8 @@ export default function MonumentExplorerModal({
               {expedition.stages.map((s, idx) => {
                 const isActive = s.stage === stage;
                 const isBuilt = s.stage <= stage;
-                const yearLabel = lang === "km" ? kmExp.stages[idx]?.year ?? s.year : s.year;
+                const fullYear = lang === "km" ? kmExp.stages[idx]?.year ?? s.year : s.year;
+                const shortYear = fullYear.replace(/^គ\.ស\.\s*/, "").replace(/\s*CE$/, "");
                 return (
                   <button
                     key={s.stage}
@@ -782,10 +825,10 @@ export default function MonumentExplorerModal({
                       />
                     </span>
                     <span
-                      className={`mt-1.5 transition-colors ${
+                      className={`mt-1 whitespace-nowrap transition-colors sm:mt-1.5 ${
                         lang === "km"
                           ? "font-khmer text-[10.5px]"
-                          : "font-display text-[10px] tracking-[0.14em]"
+                          : "font-display text-[9.5px] tracking-[0.1em] sm:text-[10px] sm:tracking-[0.14em]"
                       } ${
                         isActive
                           ? "text-[#f8e7c4]"
@@ -794,7 +837,8 @@ export default function MonumentExplorerModal({
                           : "text-[#bfa989]/45 group-hover:text-[#e2cda8]"
                       }`}
                     >
-                      {yearLabel}
+                      <span className="sm:hidden">{shortYear}</span>
+                      <span className="hidden sm:inline">{fullYear}</span>
                     </span>
                   </button>
                 );

@@ -73,10 +73,15 @@ export default function RealmOverlay({
     <div
       ref={wrapRef}
       aria-hidden={!active}
-      className={`pointer-events-none absolute inset-0 z-25 flex flex-col justify-center px-8 py-16 transition-opacity duration-700 sm:px-14 ${
+      className={`pointer-events-none absolute inset-0 z-25 flex flex-col justify-end px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-20 transition-opacity duration-700 sm:px-12 lg:justify-center lg:px-14 lg:py-16 ${
         active ? "visible opacity-100" : "invisible opacity-0"
       }`}
     >
+      {/* Mobile-only bottom readability scrim so text NEVER clashes with the 3D crystal above it */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-[#090806]/92 via-[#090806]/65 to-transparent lg:hidden"
+      />
       {/* Razor-thin architectural hairline callout leader lines connecting typography directly to crystal */}
       <svg
         viewBox="0 0 1440 820"
@@ -115,30 +120,30 @@ export default function RealmOverlay({
         )}
       </svg>
 
-      {/* Main Split Composition matching concepts 02 & 03 */}
-      <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+      {/* Main Split Composition: stacked cleanly at bottom on portrait mobile, classic side-split on desktop */}
+      <div className="relative grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:items-center lg:gap-8">
         {/* Left Monumental Editorial Typography */}
         <div className="lg:col-span-4">
           <p
             className={`realm-reveal text-[#c7b392]/85 ${
               lang === "km"
-                ? "font-khmer text-[12px] tracking-normal"
+                ? "font-khmer text-[11.5px] tracking-normal sm:text-[12px]"
                 : "text-[10px] tracking-[0.26em] uppercase"
             }`}
           >
             {tr.chapterTitle}
           </p>
           <h2
-            className={`realm-reveal mt-2.5 font-normal text-[#f3e5cb] ${
+            className={`realm-reveal mt-1.5 font-normal text-[#f3e5cb] lg:mt-2.5 ${
               lang === "km"
-                ? "font-khmer text-[clamp(2.2rem,4vw,3.7rem)] leading-[1.2] tracking-normal"
-                : "font-display text-[clamp(2.4rem,4.5vw,4.2rem)] leading-[1.06] tracking-[0.08em]"
+                ? "font-khmer text-[clamp(1.75rem,6vw,3.7rem)] leading-[1.18] tracking-normal"
+                : "font-display text-[clamp(2rem,6vw,4.2rem)] leading-[1.06] tracking-[0.08em]"
             }`}
           >
             {isAngkorWat ? (
               <>
                 {tr.nameLine1}
-                <br />
+                <br className="hidden lg:inline" />{" "}
                 {tr.nameLine2}
               </>
             ) : (
@@ -146,17 +151,17 @@ export default function RealmOverlay({
             )}
           </h2>
           <p
-            className={`realm-reveal mt-3 text-[#cbb592]/80 ${
+            className={`realm-reveal mt-1.5 text-[#cbb592]/85 lg:mt-3 ${
               lang === "km"
-                ? "font-khmer text-[12px] tracking-normal"
-                : "text-[11px] tracking-[0.22em] uppercase"
+                ? "font-khmer text-[11.5px] tracking-normal sm:text-[12px]"
+                : "text-[10.5px] tracking-[0.22em] uppercase sm:text-[11px]"
             }`}
           >
             {tr.era}
           </p>
           <p
-            className={`realm-reveal mt-4 max-w-[320px] leading-relaxed text-[#d9c8ab]/85 ${
-              lang === "km" ? "font-khmer text-[13.5px]" : "font-editorial text-[16px]"
+            className={`realm-reveal mt-2.5 max-w-[360px] leading-relaxed text-[#d9c8ab]/88 lg:mt-4 lg:max-w-[320px] ${
+              lang === "km" ? "font-khmer text-[12.5px] sm:text-[13.5px]" : "font-editorial text-[14.5px] sm:text-[16px]"
             }`}
           >
             {tr.summary}
@@ -166,8 +171,8 @@ export default function RealmOverlay({
         {/* Center space strictly reserved for the floating Photorealistic 3D Crystal */}
         <div className="hidden lg:col-span-4 lg:block" />
 
-        {/* Right Architectural Callout & Interactive Circular Enter Button */}
-        <div className="flex flex-col items-start gap-12 lg:col-span-4 lg:pl-8">
+        {/* Right Architectural Callout & Interactive Enter Button */}
+        <div className="flex flex-col items-start gap-4 lg:col-span-4 lg:gap-12 lg:pl-8">
           <div className="realm-reveal -mt-10 hidden max-w-[260px] lg:block">
             <p
               className={`leading-relaxed text-[#dfd0b4]/85 ${
@@ -191,20 +196,21 @@ export default function RealmOverlay({
                 onEnterDetail();
               }}
               onMouseEnter={() => active && khmerAudio.playHoverChime(1.1)}
-              className={`realm-reveal group relative ml-auto mr-8 mt-6 flex h-24 w-24 items-center justify-center rounded-full border border-[#d6ab62]/45 bg-[#120f0b]/30 text-center backdrop-blur-sm transition-all duration-500 hover:scale-108 hover:border-[#efd194] hover:bg-[#1e170f]/60 ${
+              className={`realm-reveal group relative mt-1 inline-flex items-center gap-2.5 rounded-full border border-[#d6ab62]/50 bg-[#1a140d]/70 px-5 py-2.5 text-center backdrop-blur-sm transition-all duration-500 hover:border-[#efd194] hover:bg-[#261d13]/85 lg:ml-auto lg:mr-8 lg:mt-6 lg:flex lg:h-24 lg:w-24 lg:justify-center lg:bg-[#120f0b]/30 lg:p-0 lg:hover:scale-108 ${
                 active ? "pointer-events-auto" : "pointer-events-none"
-              } ${isCrystalHovered ? "scale-108 border-[#efd194]" : ""}`}
+              } ${isCrystalHovered ? "border-[#efd194] lg:scale-108" : ""}`}
             >
-              <span className="absolute -inset-2 rounded-full border border-[#d6ab62]/20 transition-transform duration-700 group-hover:scale-105" />
+              <span className="hidden lg:absolute lg:-inset-2 lg:block lg:rounded-full lg:border lg:border-[#d6ab62]/20 lg:transition-transform lg:duration-700 lg:group-hover:scale-105" />
               <span
-                className={`px-2 leading-snug text-[#f0e0c3] ${
+                className={`leading-snug text-[#f0e0c3] lg:px-2 ${
                   lang === "km"
-                    ? "font-khmer text-[10.5px] tracking-normal"
-                    : "text-[9px] tracking-[0.22em] uppercase"
+                    ? "font-khmer text-[12px] tracking-normal lg:text-[10.5px]"
+                    : "text-[10px] tracking-[0.22em] uppercase lg:text-[9px]"
                 }`}
               >
                 {tr.cta}
               </span>
+              <ChevronRight className="h-3.5 w-3.5 text-[#e7cf98] lg:hidden" />
             </button>
           ) : (
             <button
@@ -217,18 +223,18 @@ export default function RealmOverlay({
                 onEnterDetail();
               }}
               onMouseEnter={() => active && khmerAudio.playHoverChime(1.1)}
-              className={`realm-reveal group mt-10 flex items-center gap-4 text-left transition-transform duration-500 ${
+              className={`realm-reveal group mt-1 flex items-center gap-3 text-left transition-transform duration-500 lg:mt-10 lg:gap-4 ${
                 active ? "pointer-events-auto" : "pointer-events-none"
               } ${isCrystalHovered ? "scale-105" : ""}`}
             >
-              <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-[#d6ab62]/40 bg-[#121611]/45 backdrop-blur-sm transition-all duration-500 group-hover:scale-108 group-hover:border-[#e7cf98]">
-                <ChevronRight className="h-5 w-5 stroke-[1.2] text-[#e7cf98] transition-transform duration-300 group-hover:translate-x-0.5" />
+              <div className="relative flex h-11 w-11 items-center justify-center rounded-full border border-[#d6ab62]/45 bg-[#121611]/60 backdrop-blur-sm transition-all duration-500 group-hover:scale-108 group-hover:border-[#e7cf98] lg:h-16 lg:w-16 lg:bg-[#121611]/45">
+                <ChevronRight className="h-4 w-4 stroke-[1.3] text-[#e7cf98] transition-transform duration-300 group-hover:translate-x-0.5 lg:h-5 lg:w-5" />
               </div>
               <span
                 className={`text-[#eadbc0]/90 group-hover:text-white ${
                   lang === "km"
-                    ? "font-khmer text-[13px] tracking-normal"
-                    : "text-[11px] tracking-[0.24em] uppercase"
+                    ? "font-khmer text-[12.5px] tracking-normal lg:text-[13px]"
+                    : "text-[10.5px] tracking-[0.22em] uppercase lg:text-[11px]"
                 }`}
               >
                 {tr.cta}

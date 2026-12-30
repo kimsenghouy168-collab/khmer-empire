@@ -58,7 +58,7 @@ export default function MonumentsOverlay({
   return (
     <div
       aria-hidden={!active}
-      className={`pointer-events-none absolute inset-0 z-25 flex flex-col justify-between px-7 pb-9 pt-20 transition-opacity duration-700 sm:px-11 sm:pb-10 ${
+      className={`pointer-events-none absolute inset-0 z-25 flex flex-col justify-between px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-20 transition-opacity duration-700 sm:px-11 sm:pb-10 ${
         active ? "visible opacity-100" : "invisible opacity-0"
       }`}
     >
@@ -143,7 +143,7 @@ export default function MonumentsOverlay({
 
         {/* Horizontal Hairline Monument Selector */}
         <div
-          className={`flex flex-wrap items-center gap-7 border-t border-[#d6ab62]/22 pt-3.5 sm:gap-10 ${
+          className={`flex flex-wrap items-center gap-4 border-t border-[#d6ab62]/22 pt-3 sm:gap-10 sm:pt-3.5 ${
             active ? "pointer-events-auto" : "pointer-events-none"
           }`}
         >

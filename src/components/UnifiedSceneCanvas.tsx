@@ -1063,9 +1063,14 @@ export default function UnifiedSceneCanvas({
 
     const getResponsiveZ = (baseZ: number) => {
       const aspect = camera.aspect || 1.6;
+      if (aspect < 0.85) {
+        // Portrait phones: zoom out cleanly so crystals, mandala rings & 16:9 monuments never crop horizontally!
+        return baseZ * Math.max(1.0, (1.42 / Math.max(0.46, aspect)) * 0.72);
+      }
       const narrowBoost = aspect < 1.55 ? (1.55 / Math.max(0.85, aspect)) * 0.92 : 1.0;
       return baseZ * Math.max(1.0, narrowBoost);
     };
+    const isPortraitViewport = () => (camera.aspect || 1.6) < 0.85;
 
     const hallAnim = { opacity: 1 };
     const gatewayAnim = { opacity: 0, tunnelZ: 0 };
@@ -1213,11 +1218,12 @@ export default function UnifiedSceneCanvas({
 
       if (idx === 1) {
         awCrystal.group.visible = true;
+        const crystalY = isPortraitViewport() ? 0.92 : 0.08;
         gsap.to(camera.position, { x: 0, y: 0, z: getResponsiveZ(6.3), duration: 1.4, ease: "power3.inOut" });
         gsap.fromTo(
           awCrystal.group.position,
-          { x: 0.35, y: -0.75, z: -1.6 },
-          { x: 0, y: 0.08, z: 0, duration: 1.4, ease: "power3.out" }
+          { x: 0.35, y: crystalY - 0.8, z: -1.6 },
+          { x: 0, y: crystalY, z: 0, duration: 1.4, ease: "power3.out" }
         );
         gsap.to(awCrystal.uniforms.uOpacity, { value: 1, duration: 1.05, ease: "power2.out" });
         gsap.to(awCrystal.causticUniforms.uOpacity, { value: 1, duration: 1.3 });
@@ -1241,11 +1247,12 @@ export default function UnifiedSceneCanvas({
 
       if (idx === 2) {
         bayonCrystal.group.visible = true;
+        const crystalY = isPortraitViewport() ? 0.92 : 0.08;
         gsap.to(camera.position, { x: 0, y: 0, z: getResponsiveZ(6.4), duration: 1.4, ease: "power3.inOut" });
         gsap.fromTo(
           bayonCrystal.group.position,
-          { x: 2.8, y: -0.7, z: -1.6 },
-          { x: 0, y: 0.08, z: 0, duration: 1.4, ease: "power3.out" }
+          { x: 2.8, y: crystalY - 0.75, z: -1.6 },
+          { x: 0, y: crystalY, z: 0, duration: 1.4, ease: "power3.out" }
         );
         gsap.to(bayonCrystal.uniforms.uOpacity, { value: 1, duration: 1.05, ease: "power2.out" });
         gsap.to(bayonCrystal.causticUniforms.uOpacity, { value: 1, duration: 1.3 });
@@ -1317,7 +1324,8 @@ export default function UnifiedSceneCanvas({
         pUniforms.uInteractionRadius.value = 1.15;
 
         monumentsGroup.visible = true;
-        gsap.to(monumentsGroup.position, { x: 0, y: 0, z: 0, duration: 0.9, ease: "power2.out" });
+        const monY = isPortraitViewport() ? 0.72 : 0;
+        gsap.to(monumentsGroup.position, { x: 0, y: monY, z: 0, duration: 0.9, ease: "power2.out" });
         gsap.to(monumentsGroup.scale, { x: 1, y: 1, z: 1, duration: 0.9, ease: "power2.out" });
         gsap.to(monumentsGroup.rotation, { z: 0, duration: 0.9, ease: "power2.out" });
         gsap.to(camera.position, { x: 0, y: 0.25, z: getResponsiveZ(7.4), duration: 1.1, ease: "power2.out" });
@@ -1463,11 +1471,16 @@ export default function UnifiedSceneCanvas({
     window.addEventListener("pointerleave", onPointerLeave);
     window.addEventListener("pointerdown", onPointerDown);
 
+    let lastW = 0;
+    let lastH = 0;
     const onResize = () => {
       if (!container) return;
       const w = container.clientWidth;
       const h = container.clientHeight;
       if (w <= 0 || h <= 0) return;
+      if (w === lastW && h === lastH) return;
+      lastW = w;
+      lastH = h;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -1476,6 +1489,8 @@ export default function UnifiedSceneCanvas({
       pUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
       const baseZs = [6.2, 6.3, 6.4, 7.6, 7.4];
       camera.position.z = getResponsiveZ(baseZs[sectionRef.current] ?? 6.2);
+      if (sectionRef.current === 1) awCrystal.group.position.y = isPortraitViewport() ? 0.92 : 0.08;
+      if (sectionRef.current === 2) bayonCrystal.group.position.y = isPortraitViewport() ? 0.92 : 0.08;
     };
     onResize();
     window.addEventListener("resize", onResize);
@@ -1650,7 +1665,7 @@ export default function UnifiedSceneCanvas({
       if (monumentsGroup.visible && sectionRef.current === 4) {
         monumentsGroup.rotation.y += (pointerNDC.x * 0.085 - monumentsGroup.rotation.y) * 0.05;
         monumentsGroup.rotation.x += (-pointerNDC.y * 0.045 - monumentsGroup.rotation.x) * 0.05;
-        monumentsGroup.position.y = Math.sin(elapsed * 0.8) * 0.045;
+        monumentsGroup.position.y = (isPortraitViewport() ? 0.72 : 0) + Math.sin(elapsed * 0.8) * 0.045;
       }
 
       renderer.render(scene, camera);
