@@ -161,15 +161,23 @@ export default function ImperialAtlasModal({
       style: {
         version: 8,
         sources: {
-          cartoDark: {
+          esriDark: {
             type: "raster",
             tiles: [
-              "https://a.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}@2x.png",
-              "https://b.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}@2x.png",
-              "https://c.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}@2x.png",
+              "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
             ],
             tileSize: 256,
-            attribution: "© OpenStreetMap · © CARTO",
+            maxzoom: 16,
+            attribution: "© Esri",
+          },
+          esriRelief: {
+            type: "raster",
+            tiles: [
+              "https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}",
+            ],
+            tileSize: 256,
+            maxzoom: 13,
+            attribution: "© Esri",
           },
           esriSatellite: {
             type: "raster",
@@ -177,6 +185,7 @@ export default function ImperialAtlasModal({
               "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
             ],
             tileSize: 256,
+            maxzoom: 17,
             attribution: "© Esri World Imagery",
           },
         },
@@ -184,12 +193,24 @@ export default function ImperialAtlasModal({
           {
             id: "base-antique",
             type: "raster",
-            source: "cartoDark",
+            source: "esriDark",
             paint: {
               "raster-opacity": 1,
-              "raster-brightness-max": 0.92,
-              "raster-contrast": 0.14,
-              "raster-saturation": -0.35,
+              "raster-brightness-min": 0.04,
+              "raster-brightness-max": 0.85,
+              "raster-contrast": 0.24,
+              "raster-saturation": -0.2,
+            },
+          },
+          {
+            id: "base-relief-overlay",
+            type: "raster",
+            source: "esriRelief",
+            paint: {
+              "raster-opacity": 0.22,
+              "raster-brightness-max": 0.72,
+              "raster-contrast": 0.35,
+              "raster-saturation": -0.45,
             },
           },
           {
@@ -198,9 +219,9 @@ export default function ImperialAtlasModal({
             source: "esriSatellite",
             paint: {
               "raster-opacity": 0,
-              "raster-saturation": -0.22,
-              "raster-contrast": 0.12,
-              "raster-brightness-max": 0.88,
+              "raster-saturation": -0.18,
+              "raster-contrast": 0.1,
+              "raster-brightness-max": 0.9,
             },
           },
         ],
@@ -213,7 +234,7 @@ export default function ImperialAtlasModal({
       attributionControl: false,
     });
 
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-left");
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
 
     map.on("zoom", () => {
       setCurrentZoom(map.getZoom());
@@ -383,14 +404,15 @@ export default function ImperialAtlasModal({
     }
   }, [era, showHighways, mapReady]);
 
-  // Switch between Antique Dark Cartography & Real Satellite Imagery
+  // Switch between Antique Dark Relief Cartography & Real Satellite Imagery
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
     const isSat = basemapMode === "satellite";
     map.setPaintProperty("base-antique", "raster-opacity", isSat ? 0 : 1);
+    map.setPaintProperty("base-relief-overlay", "raster-opacity", isSat ? 0 : 0.22);
     map.setPaintProperty("base-satellite", "raster-opacity", isSat ? 1 : 0);
-    map.setPaintProperty("empire-fill", "fill-opacity", isSat ? 0.08 : 0.14);
+    map.setPaintProperty("empire-fill", "fill-opacity", isSat ? 0.08 : 0.16);
   }, [basemapMode, mapReady]);
 
   // Smart decluttered labels on markers (ZERO overlap at regional zoom; full Siem Reap labels on zoom-in!)
@@ -439,7 +461,7 @@ export default function ImperialAtlasModal({
       {/* Inline scoped styling for crisp MapLibre pins & warm antique map toning */}
       <style jsx global>{`
         .atlas-map-antique .maplibregl-canvas {
-          filter: sepia(0.32) hue-rotate(-8deg) contrast(1.06) brightness(0.95);
+          filter: sepia(0.38) hue-rotate(-10deg) contrast(1.08) brightness(0.92);
         }
         .atlas-map-satellite .maplibregl-canvas {
           filter: sepia(0.14) contrast(1.06) brightness(0.92);
@@ -449,9 +471,14 @@ export default function ImperialAtlasModal({
           border: 1px solid rgba(214, 171, 98, 0.28) !important;
           border-radius: 999px !important;
           overflow: hidden;
-          margin-bottom: 92px !important;
-          margin-left: 16px !important;
+          margin-top: 76px !important;
+          margin-left: 20px !important;
           backdrop-filter: blur(10px);
+        }
+        @media (max-width: 767px) {
+          .maplibregl-ctrl-group {
+            display: none !important;
+          }
         }
         .maplibregl-ctrl-group button {
           background: transparent !important;
@@ -567,20 +594,20 @@ export default function ImperialAtlasModal({
           </div>
 
           {/* Center Map Controls (Satellite / Royal Roads / Zoom Presets) */}
-          <div className="pointer-events-auto hidden items-center gap-1.5 rounded-full border border-[#d6ab62]/25 bg-[#0f0c08]/85 p-1 backdrop-blur-md md:flex">
+          <div className="pointer-events-auto hidden items-center gap-1 rounded-full border border-[#d6ab62]/25 bg-[#0f0c08]/88 p-1 backdrop-blur-md md:flex">
             <button
               type="button"
               onClick={() => {
                 khmerAudio.playHoverChime(1.06);
                 setBasemapMode((m) => (m === "antique" ? "satellite" : "antique"));
               }}
-              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] transition-all ${
+              className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] transition-all ${
                 basemapMode === "satellite"
                   ? "bg-[#2e2111] text-[#fff1d4]"
                   : "text-[#cbb89a]/85 hover:text-[#fff1d4]"
               }`}
             >
-              <Layers className="h-3.5 w-3.5 text-[#e6be72]" />
+              <Layers className="h-3.5 w-3.5 shrink-0 text-[#e6be72]" />
               <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-wider uppercase"}>
                 {basemapMode === "satellite"
                   ? isKm
@@ -588,7 +615,7 @@ export default function ImperialAtlasModal({
                     : "Satellite"
                   : isKm
                   ? "ផែនទីបុរាណ"
-                  : "Dark Atlas"}
+                  : "Relief Atlas"}
               </span>
             </button>
 
@@ -598,15 +625,15 @@ export default function ImperialAtlasModal({
                 khmerAudio.playHoverChime(1.1);
                 setShowHighways((v) => !v);
               }}
-              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] transition-all ${
+              className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] transition-all ${
                 showHighways
                   ? "bg-[#2e2111] text-[#fff1d4]"
                   : "text-[#cbb89a]/60 hover:text-[#fff1d4]"
               }`}
             >
-              <Route className="h-3.5 w-3.5 text-[#e6be72]" />
+              <Route className="h-3.5 w-3.5 shrink-0 text-[#e6be72]" />
               <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-wider uppercase"}>
-                {isKm ? "ផ្លូវរាជ្យបុរាណ" : "Royal Roads"}
+                {isKm ? "ផ្លូវរាជ្យ" : "Roads"}
               </span>
             </button>
 
@@ -618,11 +645,11 @@ export default function ImperialAtlasModal({
                 khmerAudio.playHoverChime(1.12);
                 flyToGreaterAngkor();
               }}
-              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] text-[#e6d1ab] transition-colors hover:bg-[#241a0e] hover:text-white"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] text-[#e6d1ab] transition-colors hover:bg-[#241a0e] hover:text-white"
             >
-              <Crosshair className="h-3.5 w-3.5 text-[#e6be72]" />
+              <Crosshair className="h-3.5 w-3.5 shrink-0 text-[#e6be72]" />
               <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-wider uppercase"}>
-                {isKm ? "ពង្រីកអង្គរ" : "Zoom Angkor"}
+                {isKm ? "អង្គរ" : "Angkor"}
               </span>
             </button>
 
@@ -632,11 +659,11 @@ export default function ImperialAtlasModal({
                 khmerAudio.playHoverChime(1.0);
                 flyToEmpireOverview();
               }}
-              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] text-[#e6d1ab] transition-colors hover:bg-[#241a0e] hover:text-white"
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] text-[#e6d1ab] transition-colors hover:bg-[#241a0e] hover:text-white"
             >
-              <Globe className="h-3.5 w-3.5 text-[#e6be72]" />
+              <Globe className="h-3.5 w-3.5 shrink-0 text-[#e6be72]" />
               <span className={isKm ? "font-khmer" : "font-display text-[10px] tracking-wider uppercase"}>
-                {isKm ? "មើលចក្រភពទាំងមូល" : "Full Empire"}
+                {isKm ? "ចក្រភព" : "Empire"}
               </span>
             </button>
           </div>
