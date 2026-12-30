@@ -52,7 +52,7 @@ export default function EquinoxCompanionModal({
   const [drawerOpen, setDrawerOpen] = useState(true);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const foregroundCutoutRef = useRef<HTMLCanvasElement | null>(null);
+  const foregroundImgRef = useRef<HTMLImageElement | null>(null);
   const [cutoutReady, setCutoutReady] = useState(false);
 
   const isKm = lang === "km";
@@ -86,55 +86,18 @@ export default function EquinoxCompanionModal({
     return () => cancelAnimationFrame(raf);
   }, [open, playingDawn]);
 
-  // Build crisp sky-masked foreground cutout from real 2K angkor-wat.jpg once on open
+  // Load pre-baked razor-clean flood-filled Angkor Wat foreground cutout (zero cloud artifacts!)
   useEffect(() => {
-    if (!open || foregroundCutoutRef.current) return;
+    if (!open || foregroundImgRef.current) return;
     let cancelled = false;
-
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
       if (cancelled) return;
-      const W = 1280;
-      const H = 800;
-      const off = document.createElement("canvas");
-      off.width = W;
-      off.height = H;
-      const ctx = off.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return;
-
-      ctx.drawImage(img, 0, 0, W, H);
-      const imgData = ctx.getImageData(0, 0, W, H);
-      const d = imgData.data;
-
-      // Softly key out the blue daylight sky in the upper 54% of the photograph so our live astronomical dawn sky + sun glow physically BEHIND the real stone towers!
-      const skyCutoffY = Math.floor(H * 0.56);
-      for (let y = 0; y < skyCutoffY; y++) {
-        for (let x = 0; x < W; x++) {
-          const i = (y * W + x) * 4;
-          const r = d[i];
-          const g = d[i + 1];
-          const b = d[i + 2];
-
-          const blueDominance = b - Math.max(r, g * 0.94);
-          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-          const isCloud = luma > 186 && b >= r - 6 && b > 178;
-
-          if (blueDominance > 14 && b > 120) {
-            const fade = Math.min(1, (blueDominance - 14) / 26);
-            d[i + 3] = Math.round(255 * (1 - fade));
-          } else if (isCloud) {
-            const fade = Math.min(1, (luma - 186) / 30);
-            d[i + 3] = Math.round(255 * (1 - fade));
-          }
-        }
-      }
-      ctx.putImageData(imgData, 0, 0);
-      foregroundCutoutRef.current = off;
+      foregroundImgRef.current = img;
       setCutoutReady(true);
     };
-    img.src = "/assets/temples/angkor-wat.jpg";
-
+    img.src = "/assets/temples/angkor-wat-cutout.webp";
     return () => {
       cancelled = true;
     };
@@ -244,12 +207,11 @@ export default function EquinoxCompanionModal({
     ctx.fill();
 
     // 5. Real 2K Angkor Wat Photograph Foreground (Backlit Dawn Tonal Grade!)
-    const fg = foregroundCutoutRef.current;
-    if (fg) {
+    const fg = foregroundImgRef.current;
+    if (fg && fg.complete) {
       ctx.save();
-      // Silhouetted backlit temple tone at pre-dawn -> warm golden dawn sandstone as sun rises!
-      const bright = 0.42 + elev * 0.34;
-      ctx.filter = `sepia(0.36) contrast(1.12) brightness(${bright.toFixed(2)})`;
+      const bright = 0.44 + elev * 0.34;
+      ctx.filter = `sepia(0.34) contrast(1.1) brightness(${bright.toFixed(2)})`;
       ctx.drawImage(fg, 0, 0, W, H);
       ctx.restore();
     }
@@ -346,12 +308,12 @@ export default function EquinoxCompanionModal({
     >
       <div className="relative flex h-full w-full overflow-hidden">
         {/* LEFT / MAIN: REAL-PHOTOGRAPH ASTRONOMICAL EQUINOX PLANETARIUM */}
-        <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#090806] px-3 pb-24 pt-16 sm:px-7 md:pb-8 md:pr-[445px] lg:pr-[475px]">
+        <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#090806] px-3 pb-24 pt-[76px] sm:px-7 md:pb-6 md:pr-[445px] lg:pr-[475px]">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_72%_70%_at_42%_48%,#1e170f_0%,#080706_88%)]" />
 
-          {/* Framed Real-Time Dawn Canvas + Controls */}
-          <div className="relative z-10 flex w-full max-w-[920px] flex-col overflow-hidden rounded-xl border border-[#d6ab62]/28 bg-[#0c0a07] shadow-[0_32px_90px_rgba(0,0,0,0.88)]">
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#090806]">
+          {/* Framed Real-Time Dawn Canvas + Controls (Sized cleanly below header on every screen height!) */}
+          <div className="relative z-10 flex w-full max-w-[880px] flex-col overflow-hidden rounded-xl border border-[#d6ab62]/28 bg-[#0c0a07] shadow-[0_32px_90px_rgba(0,0,0,0.88)]">
+            <div className="relative aspect-[16/10] max-h-[calc(100dvh-260px)] w-full overflow-hidden bg-[#090806]">
               <canvas
                 ref={canvasRef}
                 className="h-full w-full object-cover"
@@ -584,7 +546,7 @@ export default function EquinoxCompanionModal({
               {isKm ? "មគ្គុទ្ទេសក៍ទេសចរណ៍ពិតប្រាកដ" : "CURATED SIEM REAP & KOH KER ROUTES"}
             </p>
 
-            {/* 3 Route Selector Tabs */}
+            {/* 3 Route Selector Tabs (Zero harsh browser focus ring!) */}
             <div className="mt-3 grid grid-cols-3 gap-1.5">
               {VISITOR_EXPEDITIONS.map((route, idx) => {
                 const active = idx === routeIdx;
@@ -596,10 +558,10 @@ export default function EquinoxCompanionModal({
                       khmerAudio.playHoverChime(1.06 + idx * 0.04);
                       setRouteIdx(idx);
                     }}
-                    className={`rounded-lg border px-2 py-2 text-center transition-all ${
+                    className={`rounded-lg border px-2 py-2 text-center outline-none transition-all focus:outline-none ${
                       active
-                        ? "border-[#e6be72] bg-[#261c0f] text-[#fff2d4]"
-                        : "border-[#d6ab62]/18 bg-[#120e09] text-[#bfa886]/80 hover:border-[#d6ab62]/45"
+                        ? "border-[#f2cd82] bg-[#2a1f10] text-[#fff2d4] shadow-[0_0_16px_rgba(242,205,130,0.16)]"
+                        : "border-[#d6ab62]/18 bg-[#120e09] text-[#bfa886]/80 hover:border-[#d6ab62]/45 hover:text-[#f5e7ce]"
                     }`}
                   >
                     <span className="block font-display text-[9px] tracking-[0.14em] text-[#d6ab62]">
@@ -625,6 +587,20 @@ export default function EquinoxCompanionModal({
                   </button>
                 );
               })}
+            </div>
+
+            {/* Instant Visual Route Hero Photograph — gives immediate crisp visual feedback when switching Routes! */}
+            <div className="relative mt-4 aspect-[16/9] w-full overflow-hidden rounded-xl border border-[#d6ab62]/22 bg-[#120e09]">
+              <img
+                key={activeRoute.id}
+                src={activeRoute.photo}
+                alt={activeRoute.title[lang]}
+                className="h-full w-full object-cover"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0c0a07]/90 via-transparent to-transparent" />
+              <span className="absolute bottom-2.5 left-3 font-display text-[9.5px] tracking-[0.2em] text-[#f2cd82]">
+                {activeRoute.code}
+              </span>
             </div>
 
             <h3

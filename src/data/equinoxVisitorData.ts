@@ -24,6 +24,7 @@ export interface ItineraryStop {
 export interface VisitorExpedition {
   id: string;
   code: string;
+  photo: string;
   title: BiText;
   duration: BiText;
   distance: BiText;
@@ -82,6 +83,7 @@ export const VISITOR_EXPEDITIONS: VisitorExpedition[] = [
   {
     id: "small-circuit",
     code: "ROUTE I · 1 DAY",
+    photo: "/assets/temples/angkor-wat.jpg",
     title: {
       km: "វង់តូចអង្គរ៖ អង្គរវត្ត · បាយ័ន · តាព្រហ្ម",
       en: "Classic Small Circuit: Angkor Wat, Bayon & Ta Prohm",
@@ -124,6 +126,7 @@ export const VISITOR_EXPEDITIONS: VisitorExpedition[] = [
   {
     id: "koh-ker-unesco",
     code: "ROUTE II · UNESCO",
+    photo: "/assets/temples/koh-ker.jpg",
     title: {
       km: "ដំណើរកោះកេរ្តិ៍ UNESCO & ប្រាសាទបឹងមាលា",
       en: "UNESCO Koh Ker Pyramid & Beng Mealea Expedition",
@@ -165,6 +168,7 @@ export const VISITOR_EXPEDITIONS: VisitorExpedition[] = [
   {
     id: "grand-banteay-srei",
     code: "ROUTE III · ART & WATER",
+    photo: "/assets/temples/banteay-srei.jpg",
     title: {
       km: "វង់ធំ៖ បន្ទាយស្រី · នាគព័ន្ធ · ព្រះខ័ន",
       en: "Grand Circuit: Banteay Srei, Neak Pean & Preah Khan",
