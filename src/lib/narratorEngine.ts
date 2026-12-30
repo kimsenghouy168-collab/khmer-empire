@@ -130,7 +130,7 @@ class NarratorEngine {
     }
 
     const audio = this.ensureAudio();
-    const mp3Url = `/audio/narration/${opts.monumentId}/${opts.lang}/stage-${opts.stage}.mp3?v=5`;
+    const mp3Url = `/audio/narration/${opts.monumentId}/${opts.lang}/stage-${opts.stage}.mp3?v=6`;
 
     if (audio) {
       audio.src = mp3Url;
